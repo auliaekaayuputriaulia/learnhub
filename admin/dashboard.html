@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="page" class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div>
+      <p class="text-[11px] font-semibold tracking-wide text-slate-400">RINGKASAN OPERASIONAL <span class="text-primary-600">
+      <h1 class="text-2xl md:text-3xl font-bold mt-1">Ringkasan Ekosistem Pembelajaran</h1>
+      <p class="text-sm text-slate-500 mt-1 max-w-xl">Pantau performa kursus, aktivitas pendaftaran siswa, dan kelulusan</p>
+    </div>
+    <a href="laporan.html" class="text-sm px-4 py-2.5 rounded-xl border border-surface-border bg-white hover:bg-surface-bg font-medium text-center">⬇ Unduh laporan</a>
+  </div>
+
+  <div id="kartu" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 space-y-4">
+      <section class="bg-white rounded-2xl border border-surface-border shadow-card p-5">
+        <div class="flex justify-between items-start">
+          <div><h2 class="font-bold text-lg">Course terpopuler</h2><p class="text-xs text-slate-400">Peringkat kursus dengan jumlah peserta terbanyak</p></div>
+          <a href="course.html" class="text-xs font-semibold text-primary-700">Katalog lengkap →</a>
+        </div>
+        <div class="overflow-x-auto mt-3"><table class="w-full text-sm">
+          <thead><tr class="text-left text-[11px] text-slate-400 bg-surface-bg"><th class="p-3 font-semibold rounded-l-lg">NO &amp; JUDUL COURSE</th><th class="font-semibold">KATEGORI</th><th class="font-semibold text-right p-3 rounded-r-lg">PESERTA</th></tr></thead>
+          <tbody id="tPopuler" class="divide-y divide-surface-border"></tbody></table></div>
+      </section>
+      <section class="bg-white rounded-2xl border border-surface-border shadow-card p-5">
+        <div class="flex justify-between items-center"><h2 class="font-bold text-lg flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-primary-600"></span>Enrollment &amp; aktivitas terbaru</h2><a href="enrollment.html" class="text-xs font-semibold text-primary-700">Lihat semua →</a></div>
+        <div class="overflow-x-auto mt-3"><table class="w-full text-sm">
+          <thead><tr class="text-left text-[11px] text-slate-400 bg-surface-bg"><th class="p-3 font-semibold rounded-l-lg">NAMA SISWA</th><th class="font-semibold">NAMA COURSE</th><th class="font-semibold p-3 rounded-r-lg">TGL DAFTAR</th></tr></thead>
+          <tbody id="tEnroll" class="divide-y divide-surface-border"></tbody></table></div>
+      </section>
+    </div>
+
+    <div class="space-y-4">
+      <section class="bg-white rounded-2xl border border-surface-border shadow-card p-5">
+        <h2 class="font-bold text-lg">Status kelulusan</h2><p class="text-xs text-slate-400">Distribusi progres belajar siswa aktif</p>
+        <div class="grid grid-cols-2 gap-3 items-center mt-3">
+          <div class="relative h-36"><canvas id="donut"></canvas><div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><b id="donutPct" class="text-2xl text-emerald-600"></b><span class="text-[10px] text-slate-400">Lulus</span></div></div>
+          <div id="legend" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="mt-4 bg-surface-bg rounded-xl p-3 flex items-center gap-3"><span class="text-xl">🎓</span><div><p class="text-[11px] text-slate-500">Sertifikat diterbitkan</p><p id="nCert" class="font-bold text-lg leading-tight"></p></div></div>
+      </section>
+      <section class="bg-white rounded-2xl border border-surface-border shadow-card p-5">
+        <h2 class="font-bold text-lg">Kategori teraktif</h2><p class="text-xs text-slate-400 mb-3">Bidang keahlian dengan peserta terbanyak</p>
+        <div id="kat" class="space-y-3 text-xs"></div>
+        <p class="text-[11px] font-semibold text-slate-400 mt-5 mb-2">AKSI CEPAT ADMIN</p>
+        <div class="space-y-2 text-sm">
+          <a href="module.html" class="flex justify-between items-center px-3 py-2.5 rounded-xl bg-surface-bg hover:bg-primary-50">📖 Tambah modul baru <span class="text-slate-400">›</span></a>
+          <a href="quiz.html" class="flex justify-between items-center px-3 py-2.5 rounded-xl bg-surface-bg hover:bg-primary-50">📝 Buat kuis / tugas <span class="text-slate-400">›</span></a>
+          <a href="sertifikat.html" class="flex justify-between items-center px-3 py-2.5 rounded-xl bg-surface-bg hover:bg-primary-50">🎓 Terbitkan sertifikat <span class="text-slate-400">›</span></a>
+        </div>
+        <a href="course-form.html" class="mt-4 block text-center text-sm px-4 py-3 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700">+ Buat course baru</a>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="../js/config.js"></script>
+<script src="../js/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="../js/supabase.js"></script>
+<script src="../js/helpers.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  mountLayout("dashboard");
+
+  ambilCourse().then(function (dataCourse) {
+    var cs = dataCourse, us = getUsers(), pr = getList("lh_progress"), en = getList("lh_enroll"), ce = getList("lh_cert");
+    var lulusMin = getProfil().passing || 70;
+    var CARD = "bg-white rounded-2xl border border-surface-border shadow-card p-5";
+
+    // ----- Angka ringkasan murni data asli -----
+    var pub = cs.filter(function (c) { return c.status === "Published"; }).length;
+    var totalPeserta = cs.reduce(function (a, c) { return a + Number(c.peserta); }, 0);
+    var nSiswa = us.filter(function (u) { return u.role === "Siswa"; }).length;
+    var nAdmin = us.filter(function (u) { return u.role === "Admin"; }).length;
+
+    function sudahPunyaSertifikat(p) {
+      for (var i = 0; i < ce.length; i++) {
+        if (ce[i].siswa === p.siswa && ce[i].course === p.course) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    var lulus = pr.filter(function (p) { return (p.progres >= 100 && p.nilai >= lulusMin) || sudahPunyaSertifikat(p); }).length;
+    var sedang = pr.filter(function (p) { return p.progres > 0 && p.progres < 100 && !sudahPunyaSertifikat(p); }).length;
+    var belum = pr.length - lulus - sedang;
+    var pct = function (n) { return pr.length ? Math.round(n / pr.length * 100) : 0; };
+    var urutPeserta = cs.slice().sort(function (a, b) { return b.peserta - a.peserta; });
+    var hero = urutPeserta[0];
+
+    var kartu = [
+      '<div class="' + CARD + '"><div class="flex justify-between"><span class="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center">📚</span><span class="text-xs font-semibold text-primary-700 bg-primary-50 h-fit px-2 py-1 rounded-full">' + pub + ' publik</span></div><p class="text-xs text-slate-400 mt-4">Total katalog</p><p class="text-4xl font-extrabold">' + cs.length + '</p><p class="text-sm text-slate-500">Kursus</p><div class="flex gap-3 text-xs mt-3 bg-surface-bg rounded-lg px-3 py-2"><span>● ' + pub + ' Publik</span><span class="text-slate-400">● ' + (cs.length - pub) + ' Draft</span></div></div>',
+      '<div class="' + CARD + '"><div class="flex justify-between"><span class="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center">👥</span></div><p class="text-xs text-slate-400 mt-4">Komunitas terdaftar</p><p class="text-4xl font-extrabold">' + fmt(us.length) + '</p><p class="text-sm text-slate-500">Pengguna</p><div class="grid grid-cols-2 text-xs mt-3 bg-sky-50 rounded-lg px-3 py-2"><span><b>' + nSiswa + '</b> Siswa</span><span><b>' + nAdmin + '</b> Admin</span></div></div>',
+      '<div class="' + CARD + '"><div class="flex justify-between"><span class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">✅</span></div><p class="text-xs text-slate-400 mt-4">Total peserta</p><p class="text-4xl font-extrabold">' + fmt(totalPeserta) + '</p><p class="text-sm text-slate-500">Peserta di semua course</p><div class="mt-3 text-xs"><div class="flex justify-between mb-1"><span>Tingkat kelulusan</span><b class="text-emerald-600">' + pct(lulus) + '%</b></div><div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:' + pct(lulus) + '%"></div></div></div></div>',
+      '<div class="rounded-2xl p-5 text-white shadow-card bg-gradient-to-br from-primary-600 to-primary-700"><span class="text-[11px] font-semibold bg-white/20 px-2.5 py-1 rounded-full">★ Course terpopuler</span><h3 class="text-xl font-bold mt-4 leading-snug">' + (hero ? esc(hero.judul) : "-") + '</h3><p class="text-xs text-primary-100 mt-1">' + (hero ? esc(hero.instruktur) : "") + '</p><div class="flex justify-between mt-5 text-xs border-t border-white/20 pt-3"><div><p class="text-primary-100">Pendaftar</p><b class="text-lg">' + (hero ? fmt(hero.peserta) : 0) + '</b></div><div class="text-right"><p class="text-primary-100">Level</p><b class="text-lg">' + (hero ? esc(hero.level) : "-") + '</b></div></div></div>'
+    ];
+    $("#kartu").innerHTML = kartu.join("");
+
+    // ----- Tabel course terpopuler (Semua nomor berlatar abu-abu standar) -----
+    $("#tPopuler").innerHTML = urutPeserta.slice(0, 5).map(function (c, i) {
+      var m = lhxModul(c.judul);
+      return '<tr><td class="p-3"><div class="flex items-center gap-3"><span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 bg-surface-bg text-slate-500">' + (i + 1) + '</span><div><p class="font-semibold leading-tight">' + esc(c.judul) + '</p><p class="text-xs text-slate-400">' + (m.modul ? m.modul + " Modul • " + m.durasi : "Belum ada materi") + '</p></div></div></td><td>' + lhxBadgeKat(c.kategori) + '</td><td class="p-3 text-right font-semibold">' + fmt(c.peserta) + "</td></tr>";
+    }).join("");
+
+    // ----- Enrollment terbaru -----
+    var terbaru = en.slice().sort(function (a, b) { return String(b.tanggal).localeCompare(String(a.tanggal)); }).slice(0, 4);
+    $("#tEnroll").innerHTML = terbaru.length ? terbaru.map(function (e) {
+      var tgl = new Date(e.tanggal);
+      var teks = isNaN(tgl) ? esc(e.tanggal) : tgl.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+      return '<tr><td class="p-3"><div class="flex items-center gap-3">' + lhxAvatar(e.siswa) + '<span class="font-semibold">' + esc(e.siswa) + '</span></div></td><td class="text-slate-600">' + esc(e.course) + '</td><td class="p-3 text-xs text-slate-500">' + teks + "</td></tr>";
+    }).join("") : '<tr><td colspan="3" class="text-center text-slate-400 py-6">Belum ada enrollment.</td></tr>';
+
+    // ----- Donut status kelulusan -----
+    $("#donutPct").textContent = pct(lulus) + "%";
+    $("#nCert").textContent = fmt(ce.length);
+    var seri = [
+      ["Selesai & lulus", lulus, "#10B981"], // Hijau
+      ["Sedang belajar", sedang, "#F59E0B"], // Kuning/Oranye
+      ["Belum mulai", belum, "#CBD5E1"]      // Abu-abu
+    ];
+    $("#legend").innerHTML = seri.map(function (s) {
+      return '<div class="flex items-center justify-between bg-surface-bg rounded-lg px-2.5 py-2"><span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full inline-block shrink-0" style="background:' + s[2] + '"></i>' + s[0] + '</span><b style="color:' + s[2] + '">' + pct(s[1]) + "%</b></div>";
+    }).join("");
+
+    new Chart($("#donut"), {
+      type: "doughnut",
+      data: {
+        labels: seri.map(function (s) { return s[0]; }),
+        datasets: [{
+          data: seri.map(function (s) { return s[1]; }),
+          backgroundColor: seri.map(function (s) { return s[2]; }),
+          borderWidth: 0
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        cutout: "70%",
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+    // ----- Kategori teraktif -----
+    var perKat = groupByKategori(cs);
+    $("#kat").innerHTML = Object.keys(perKat).sort(function (a, b) { return perKat[b].peserta - perKat[a].peserta; }).map(function (k) {
+      var p = totalPeserta ? Math.round(perKat[k].peserta / totalPeserta * 100) : 0;
+      return '<div><div class="flex justify-between mb-1"><b>' + esc(k) + '</b><span class="text-slate-400">' + p + "% (" + fmt(perKat[k].peserta) + ')</span></div><div class="h-1.5 bg-surface-border rounded-full"><div class="h-full bg-primary-600 rounded-full" style="width:' + p + '%"></div></div></div>';
+    }).join("");
+
+  }).catch(tampilkanErrorDb);
+</script>
+</body>
+</html>

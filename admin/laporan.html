@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Course - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>q
+  <link rel="stylesheet" href="../css/style.css">
+</head><body>
+<div id="page" class="space-y-5">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div><h1 class="text-2xl font-bold">Laporan course</h1><p class="text-sm text-slate-500 mt-1" id="tgl"></p></div>
+    <button onclick="window.print()" class="no-print text-sm px-4 py-2 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700">Cetak laporan</button>
+  </div>
+  <div id="sum" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  <div class="grid lg:grid-cols-2 gap-4">
+    <div class="print-card bg-white rounded-xl shadow-card border border-surface-border p-5"><h2 class="font-semibold mb-3">Peserta per kategori</h2><div class="h-56"><canvas id="ch"></canvas></div></div>
+    <div class="print-card bg-white rounded-xl shadow-card border border-surface-border p-5 overflow-x-auto"><h2 class="font-semibold mb-3">Rekap kategori</h2>
+      <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b border-surface-border"><th class="py-2 font-medium">Kategori</th><th class="text-right font-medium">Course</th><th class="text-right font-medium">Peserta</th></tr></thead><tbody id="rk" class="divide-y divide-surface-border"></tbody></table></div>
+  </div>
+  <div class="print-card bg-white rounded-xl shadow-card border border-surface-border p-5 overflow-x-auto"><h2 class="font-semibold mb-3">Rincian seluruh course</h2>
+    <table class="w-full text-sm"><thead><tr class="text-left text-xs text-slate-500 border-b border-surface-border"><th class="py-2 font-medium">Kode</th><th class="font-medium">Judul</th><th class="font-medium">Instruktur</th><th class="font-medium">Status</th><th class="text-right font-medium">Peserta</th></tr></thead><tbody id="dt" class="divide-y divide-surface-border"></tbody></table></div>
+</div>
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script><script src="../js/layout.js"></script>
+<script>
+mountLayout('laporan');
+ambilCourse().then(function (dataCourse) {
+const cs = dataCourse, tot = cs.reduce((a, c) => a + Number(c.peserta), 0), pub = cs.filter(c => c.status === 'Published').length, g = groupByKategori(cs);
+$('#tgl').textContent = 'Dicetak pada ' + new Date().toLocaleDateString('id-ID', { dateStyle: 'full' });
+$('#sum').innerHTML = [['Total course', cs.length], ['Published', pub], ['Draft', cs.length - pub], ['Total peserta', fmt(tot)]]
+  .map(([l, x]) => `<div class="print-card bg-white rounded-xl shadow-card border border-surface-border p-4"><p class="text-xs text-slate-500">${l}</p><p class="text-2xl font-bold mt-1">${x}</p></div>`).join('');
+$('#rk').innerHTML = Object.entries(g).map(([k, x]) => `<tr><td class="py-2">${esc(k)}</td><td class="text-right">${x.jumlah}</td><td class="text-right">${fmt(x.peserta)}</td></tr>`).join('');
+$('#dt').innerHTML = cs.map(c => `<tr><td class="py-2 text-slate-500">${esc(c.kode)}</td><td>${esc(c.judul)}</td><td>${esc(c.instruktur)}</td><td>${badge(c.status)}</td><td class="text-right">${fmt(c.peserta)}</td></tr>`).join('');
+new Chart($('#ch'), { type: 'bar', data: { labels: Object.keys(g), datasets: [{ data: Object.values(g).map(x => x.peserta), backgroundColor: '#3cc497', borderRadius: 6 }] }, options: { maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } } } });
+
+}).catch(tampilkanErrorDb);
+</script></body></html>

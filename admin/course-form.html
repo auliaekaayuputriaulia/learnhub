@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Course - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* Tampilan kolom isian di form ini */
+    .input-form {
+      width: 100%;
+      font-size: 14px;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid #e2f3e9;
+      border-radius: 8px;
+    }
+    .input-form:focus {
+      outline: none;
+      border-color: #5ed9ae;
+      box-shadow: 0 0 0 3px #dcfdf0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Isi halaman. Nanti dipindahkan ke dalam kerangka oleh mountLayout() -->
+  <div id="page" class="max-w-2xl space-y-5">
+
+    <div>
+      <a href="course.html" class="text-xs text-primary-700 font-medium">&larr; Kembali ke daftar course</a>
+      <h1 id="judulHalaman" class="text-2xl font-bold mt-1"></h1>
+    </div>
+
+    <form id="formCourse" novalidate class="bg-white rounded-xl shadow-card border border-surface-border p-6 grid sm:grid-cols-2 gap-4">
+
+      <div>
+        <label for="kode" class="block text-sm font-medium mb-1">Kode course</label>
+        <input type="text" id="kode" class="input-form" placeholder="Contoh: CS-101">
+        <p class="field-error" id="error-kode"></p>
+      </div>
+
+      <div>
+        <label for="status" class="block text-sm font-medium mb-1">Status</label>
+        <select id="status" class="input-form">
+          <option value="Draft">Draft</option>
+          <option value="Published">Published</option>
+        </select>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="judul" class="block text-sm font-medium mb-1">Judul course</label>
+        <input type="text" id="judul" class="input-form">
+        <p class="field-error" id="error-judul"></p>
+      </div>
+
+      <div>
+        <label for="kategori" class="block text-sm font-medium mb-1">Kategori</label>
+        <select id="kategori" class="input-form"></select>
+        <p class="field-error" id="error-kategori"></p>
+      </div>
+
+      <div>
+        <label for="level" class="block text-sm font-medium mb-1">Level</label>
+        <select id="level" class="input-form"></select>
+        <p class="field-error" id="error-level"></p>
+      </div>
+
+      <div>
+        <label for="instruktur" class="block text-sm font-medium mb-1">Instruktur</label>
+        <input type="text" id="instruktur" class="input-form">
+        <p class="field-error" id="error-instruktur"></p>
+      </div>
+
+      <div>
+        <label for="peserta" class="block text-sm font-medium mb-1">Jumlah peserta</label>
+        <input type="number" id="peserta" class="input-form" min="0" value="0">
+        <p class="field-error" id="error-peserta"></p>
+      </div>
+
+      <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+        <a href="course.html" class="px-4 py-2 text-sm rounded-lg border border-surface-border">Batal</a>
+        <button type="submit" class="px-5 py-2 text-sm rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700">Simpan course</button>
+      </div>
+
+    </form>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/layout.js"></script>
+  <script>
+    // Pasang kerangka halaman, menu "Course" ditandai aktif
+    mountLayout("course");
+
+    // Ambil daftar course dulu (untuk cek kode kembar), baru form disiapkan
+    ambilCourse().then(function (daftarCourse) {
+
+    // ===== 1. Cek mode: tambah baru atau edit =====
+    // URL course-form.html?id=3 berarti mode edit untuk course dengan id 3
+    var parameterUrl = new URLSearchParams(window.location.search);
+    var idCourse = parameterUrl.get("id");
+    var courseLama = null;
+
+    if (idCourse) {
+      for (var i = 0; i < daftarCourse.length; i++) {
+        if (String(daftarCourse[i].id) === idCourse) {
+          courseLama = daftarCourse[i];
+        }
+      }
+    }
+
+    // ===== 2. Siapkan tampilan form =====
+    if (courseLama) {
+      $("#judulHalaman").textContent = "Edit Course";
+    } else {
+      $("#judulHalaman").textContent = "Tambah Course";
+    }
+
+    // Mengisi dropdown dengan daftar pilihan
+    function isiDropdown(idElemen, daftarPilihan) {
+      var select = document.getElementById(idElemen);
+      select.innerHTML = '<option value="">-- Pilih --</option>';
+
+      for (var i = 0; i < daftarPilihan.length; i++) {
+        var pilihan = esc(daftarPilihan[i]);
+        select.innerHTML += '<option value="' + pilihan + '">' + pilihan + "</option>";
+      }
+    }
+
+    // Kategori diambil dari data kategori (bisa berubah lewat menu Kategori Course)
+    var daftarKategori = [];
+    var dataKategori = getKategori();
+    for (var k = 0; k < dataKategori.length; k++) {
+      daftarKategori.push(dataKategori[k].nama);
+    }
+
+    isiDropdown("kategori", daftarKategori);
+    isiDropdown("level", LEVELS);
+
+    // Kalau mode edit, isi form dengan data course yang dipilih
+    if (courseLama) {
+      $("#kode").value = courseLama.kode;
+      $("#judul").value = courseLama.judul;
+      $("#kategori").value = courseLama.kategori;
+      $("#level").value = courseLama.level;
+      $("#instruktur").value = courseLama.instruktur;
+      $("#peserta").value = courseLama.peserta;
+      $("#status").value = courseLama.status;
+    }
+
+    // ===== 3. Fungsi validasi (mengembalikan pesan error, atau "" kalau valid) =====
+    function validasiKode(nilai) {
+      var polaKode = /^[A-Z]{2}-[0-9]{3}$/;
+      if (!polaKode.test(nilai)) {
+        return "Format kode: dua huruf besar, strip, tiga angka (contoh CS-101).";
+      }
+
+      // Kode tidak boleh sama dengan course lain
+      for (var i = 0; i < daftarCourse.length; i++) {
+        var kodeSama = daftarCourse[i].kode === nilai;
+        var courseLain = String(daftarCourse[i].id) !== String(idCourse);
+        if (kodeSama && courseLain) {
+          return "Kode sudah dipakai course lain.";
+        }
+      }
+      return "";
+    }
+
+    function validasiJudul(nilai) {
+      if (nilai.length < 5) {
+        return "Judul minimal 5 karakter.";
+      }
+      return "";
+    }
+
+    function validasiKategori(nilai) {
+      if (nilai === "") {
+        return "Pilih salah satu kategori.";
+      }
+      return "";
+    }
+
+    function validasiLevel(nilai) {
+      if (nilai === "") {
+        return "Pilih salah satu level.";
+      }
+      return "";
+    }
+
+    function validasiInstruktur(nilai) {
+      if (nilai.length < 3) {
+        return "Nama instruktur minimal 3 karakter.";
+      }
+      return "";
+    }
+
+    function validasiPeserta(nilai) {
+      var angka = Number(nilai);
+      if (nilai === "" || isNaN(angka) || angka < 0 || angka % 1 !== 0) {
+        return "Isi dengan bilangan bulat 0 atau lebih.";
+      }
+      return "";
+    }
+
+    // Field yang divalidasi beserta fungsinya
+    var aturanValidasi = {
+      kode: validasiKode,
+      judul: validasiJudul,
+      kategori: validasiKategori,
+      level: validasiLevel,
+      instruktur: validasiInstruktur,
+      peserta: validasiPeserta
+    };
+
+    // Periksa satu field, tampilkan pesan error kalau tidak valid
+    function periksaField(namaField) {
+      var input = document.getElementById(namaField);
+      var pesan = aturanValidasi[namaField](input.value.trim());
+
+      $("#error-" + namaField).textContent = pesan;
+
+      if (pesan !== "") {
+        input.classList.add("invalid");
+        return false;
+      }
+      input.classList.remove("invalid");
+      return true;
+    }
+
+    // Validasi langsung saat pengguna selesai mengisi satu field
+    for (var namaField in aturanValidasi) {
+      document.getElementById(namaField).addEventListener("blur", function () {
+        periksaField(this.id);
+      });
+    }
+
+    // ===== 4. Simpan data saat form dikirim =====
+    var sedangSimpan = false;
+    $("#formCourse").addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      // Periksa semua field, catat field pertama yang salah
+      var fieldPertamaSalah = null;
+      for (var nama in aturanValidasi) {
+        var valid = periksaField(nama);
+        if (!valid && fieldPertamaSalah === null) {
+          fieldPertamaSalah = nama;
+        }
+      }
+      if (fieldPertamaSalah !== null) {
+        document.getElementById(fieldPertamaSalah).focus();
+        return;
+      }
+
+      // Ambil nilai dari form
+      var dataBaru = {
+        kode: $("#kode").value.trim(),
+        judul: $("#judul").value.trim(),
+        kategori: $("#kategori").value,
+        level: $("#level").value,
+        instruktur: $("#instruktur").value.trim(),
+        peserta: Number($("#peserta").value),
+        status: $("#status").value
+      };
+
+      // Simpan ke database (Supabase) atau localStorage; id kosong = tambah baru
+      if (sedangSimpan) { return; }
+      sedangSimpan = true;
+
+      simpanCourse(dataBaru, courseLama ? courseLama.id : null).then(function () {
+        toast("Course berhasil disimpan");
+
+        // Kembali ke daftar setelah toast sempat terlihat
+        setTimeout(function () {
+          window.location.href = "course.html";
+        }, 700);
+      }).catch(function (error) {
+        sedangSimpan = false;
+        tampilkanErrorDb(error);
+      });
+    });
+
+    }).catch(tampilkanErrorDb);
+  </script>
+</body>
+</html>

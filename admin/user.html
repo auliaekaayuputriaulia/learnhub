@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen User - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- Isi halaman (tabel, form, modal) dibuat otomatis oleh mountCrud() -->
+  <div id="page"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/crud.js"></script>
+  <script>
+    // Tanggal hari ini (yyyy-mm-dd) sebagai isi awal kolom "Bergabung"
+    var hariIni = new Date().toISOString().slice(0, 10);
+
+    // Daftar nama role, diambil dari data role (bisa berubah lewat menu Role / Admin)
+    function ambilNamaRole() {
+      var daftarRole = getRoles();
+      var namaRole = [];
+
+      for (var i = 0; i < daftarRole.length; i++) {
+        namaRole.push(daftarRole[i].nama);
+      }
+      return namaRole;
+    }
+
+    // ----- Fungsi untuk tampilan tabel -----
+    function labelBaris(baris) {
+      return baris.nama;
+    }
+
+    // Kolom "User": avatar, nama, dan email
+    function tampilkanUser(baris) {
+      var html = '<div class="flex items-center gap-3">';
+      html += avatar(baris.nama);
+      html += "<div>";
+      html += '<p class="font-medium">' + esc(baris.nama) + "</p>";
+      html += '<p class="text-xs text-slate-400">' + esc(baris.email) + "</p>";
+      html += "</div></div>";
+      return html;
+    }
+
+    // Warna label role: Admin biru, selain itu hijau
+    function warnaRole(role) {
+      if (role === "Admin") {
+        return "blue";
+      }
+      return "green";
+    }
+
+    function tampilkanRole(baris) {
+      return pill(baris.role, warnaRole(baris.role));
+    }
+
+    // Warna label status: Aktif hijau, selain itu abu-abu
+    function tampilkanStatus(baris) {
+      var warna = baris.status === "Aktif" ? "green" : "slate";
+      return pill(baris.status, warna);
+    }
+
+    function tampilkanBergabung(baris) {
+      return fmtDate(baris.bergabung);
+    }
+
+    // ----- Validasi email: format harus benar dan tidak boleh kembar -----
+    function validasiEmail(nilai, barisIni, daftarUser) {
+      var polaEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+      if (!polaEmail.test(nilai)) {
+        return "Format email tidak valid.";
+      }
+
+      for (var i = 0; i < daftarUser.length; i++) {
+        var emailSama = daftarUser[i].email.toLowerCase() === nilai.toLowerCase();
+        var barisLain = daftarUser[i] !== barisIni;
+
+        if (emailSama && barisLain) {
+          return "Email sudah terdaftar.";
+        }
+      }
+      return "";
+    }
+
+    // ----- Kartu ringkasan di atas tabel -----
+    // Menghitung user dengan nilai tertentu pada kolom tertentu, contoh: (daftar, "role", "Siswa")
+    function hitungJumlah(daftarUser, kolom, nilai) {
+      var jumlah = 0;
+      for (var i = 0; i < daftarUser.length; i++) {
+        if (daftarUser[i][kolom] === nilai) {
+          jumlah++;
+        }
+      }
+      return jumlah;
+    }
+
+    function hitungStatistik(daftarUser) {
+      return [
+        ["Total user", daftarUser.length],
+        ["Aktif", hitungJumlah(daftarUser, "status", "Aktif")],
+        ["Admin", hitungJumlah(daftarUser, "role", "Admin")],
+        ["Siswa", hitungJumlah(daftarUser, "role", "Siswa")]
+      ];
+    }
+
+    // ----- Pengaturan halaman -----
+    mountCrud({
+      menu: "user",
+      key: "lh_users",
+      title: "Manajemen user",
+      singular: "user",
+      searchHint: "Cari nama atau email",
+      search: ["nama", "email"],
+      label: labelBaris,
+
+      filter: { k: "role", label: "Semua role", options: ambilNamaRole },
+
+      cols: [
+        { label: "User", render: tampilkanUser },
+        { label: "Role", render: tampilkanRole },
+        { label: "Status", render: tampilkanStatus },
+        { label: "Bergabung", render: tampilkanBergabung }
+      ],
+
+      fields: [
+        { k: "nama", label: "Nama lengkap", minLen: 3, full: true },
+        { k: "email", label: "Email", type: "email", full: true, validate: validasiEmail },
+        { k: "role", label: "Role", type: "select", options: ambilNamaRole },
+        { k: "status", label: "Status", type: "select", options: ["Aktif", "Nonaktif"], def: "Aktif" },
+        { k: "bergabung", label: "Tanggal bergabung", type: "date", def: hariIni }
+      ],
+
+      stats: hitungStatistik
+    });
+  </script>
+</body>
+</html>

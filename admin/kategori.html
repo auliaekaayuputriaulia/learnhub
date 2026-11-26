@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kategori Course - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- Isi halaman (tabel, form, modal) dibuat otomatis oleh mountCrud() -->
+  <div id="page"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/crud.js"></script>
+  <script>
+    // Menghitung berapa course yang memakai kategori tertentu
+    function hitungCourseKategori(namaKategori) {
+      var daftarCourse = getCourses();
+      var jumlah = 0;
+
+      for (var i = 0; i < daftarCourse.length; i++) {
+        if (daftarCourse[i].kategori === namaKategori) {
+          jumlah++;
+        }
+      }
+      return jumlah;
+    }
+
+    // ----- Fungsi untuk tampilan tabel -----
+    function labelBaris(baris) {
+      return baris.nama;
+    }
+
+    function tampilkanNama(baris) {
+      return '<p class="font-medium">' + esc(baris.nama) + "</p>";
+    }
+
+    function tampilkanDeskripsi(baris) {
+      return '<span class="text-slate-500">' + esc(baris.deskripsi) + "</span>";
+    }
+
+    function tampilkanJumlahCourse(baris) {
+      return fmt(hitungCourseKategori(baris.nama));
+    }
+
+    // ----- Validasi: nama kategori tidak boleh kembar -----
+    function validasiNama(nilai, barisIni, daftarKategori) {
+      for (var i = 0; i < daftarKategori.length; i++) {
+        var namaSama = daftarKategori[i].nama.toLowerCase() === nilai.toLowerCase();
+        var barisLain = daftarKategori[i] !== barisIni;
+
+        if (namaSama && barisLain) {
+          return "Nama kategori sudah ada.";
+        }
+      }
+      return "";
+    }
+
+    // ----- Kartu ringkasan di atas tabel -----
+    function hitungStatistik(daftarKategori) {
+      return [
+        ["Total kategori", daftarKategori.length],
+        ["Total course", getCourses().length]
+      ];
+    }
+
+    // ----- Kategori yang masih dipakai course tidak boleh dihapus -----
+    // Mengembalikan pesan alasan kalau tidak boleh, atau "" kalau boleh
+    function cekBolehHapus(baris) {
+      if (hitungCourseKategori(baris.nama) > 0) {
+        return "Kategori masih dipakai course, tidak bisa dihapus.";
+      }
+      return "";
+    }
+
+    // ----- Kalau nama kategori diganti, nama di semua course ikut diganti -----
+    function saatKategoriDiedit(dataLama, dataBaru) {
+      if (dataLama.nama === dataBaru.nama) {
+        return;
+      }
+
+      var daftarCourse = getCourses();
+      for (var i = 0; i < daftarCourse.length; i++) {
+        if (daftarCourse[i].kategori === dataLama.nama) {
+          daftarCourse[i].kategori = dataBaru.nama;
+        }
+      }
+      saveCourses(daftarCourse);
+    }
+
+    // ----- Pengaturan halaman -----
+    mountCrud({
+      menu: "kategori",
+      key: "lh_kategori",
+      title: "Kategori course",
+      singular: "kategori",
+      searchHint: "Cari nama atau deskripsi kategori",
+      search: ["nama", "deskripsi"],
+      label: labelBaris,
+
+      cols: [
+        { label: "Kategori", render: tampilkanNama },
+        { label: "Deskripsi", render: tampilkanDeskripsi },
+        { label: "Jumlah course", right: true, render: tampilkanJumlahCourse }
+      ],
+
+      fields: [
+        { k: "nama", label: "Nama kategori", minLen: 3, full: true, validate: validasiNama },
+        { k: "deskripsi", label: "Deskripsi", type: "textarea", minLen: 5, full: true }
+      ],
+
+      stats: hitungStatistik,
+      canDelete: cekBolehHapus,
+      onEdit: saatKategoriDiedit
+    });
+  </script>
+</body>
+</html>

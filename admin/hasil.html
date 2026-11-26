@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hasil Kuis - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- Isi halaman (tabel, form, modal) dibuat otomatis oleh mountCrud() -->
+  <div id="page"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/crud.js"></script>
+  <script>
+    // Nilai minimal untuk dianggap lulus (memakai PASS dari data.js kalau ada)
+    var batasLulus = typeof PASS === "undefined" ? 70 : PASS;
+
+    // Daftar judul kuis bertipe Quiz
+    function judulKuis() {
+      var daftarKuis = getList("lh_quiz");
+      var judul = [];
+
+      for (var i = 0; i < daftarKuis.length; i++) {
+        if (daftarKuis[i].tipe === "Quiz") {
+          judul.push(daftarKuis[i].judul);
+        }
+      }
+      return judul;
+    }
+
+    // Mencari data kuis (judul, course, skor maksimal) dari id-nya
+    function cariKuis(idKuis) {
+      var daftarKuis = getList("lh_quiz");
+      for (var i = 0; i < daftarKuis.length; i++) {
+        if (daftarKuis[i].id === idKuis) {
+          return daftarKuis[i];
+        }
+      }
+      return null;
+    }
+
+    // Nilai dalam persen (0-100) supaya kuis dengan skor maksimal berbeda bisa dibandingkan
+    function hitungPersen(hasil) {
+      var kuis = cariKuis(hasil.kuisId);
+      if (kuis === null || kuis.skor === 0) {
+        return 0;
+      }
+      return Math.round((hasil.skor / kuis.skor) * 100);
+    }
+
+    // Mengisi id kuis dan nilai (skor) dari judul kuis, jumlah benar, dan jumlah soal
+    function isiDataTurunan(baris) {
+      var daftarKuis = getList("lh_quiz");
+      var skorMaks = 100;
+
+      baris.kuisId = null;
+      for (var i = 0; i < daftarKuis.length; i++) {
+        if (daftarKuis[i].judul === baris.kuis) {
+          baris.kuisId = daftarKuis[i].id;
+          skorMaks = daftarKuis[i].skor;
+        }
+      }
+      baris.skor = baris.total > 0 ? Math.round((baris.benar / baris.total) * skorMaks) : 0;
+    }
+
+    // ----- Fungsi untuk tampilan tabel -----
+    function labelBaris(baris) {
+      return baris.siswa + " - " + baris.kuis;
+    }
+
+    function tampilkanSiswa(baris) {
+      var html = '<div class="flex items-center gap-3">';
+      html += avatar(baris.siswa);
+      html += '<span class="font-medium">' + esc(baris.siswa) + "</span>";
+      html += "</div>";
+      return html;
+    }
+
+    // Kolom "Kuis": judul kuis dan nama course-nya
+    function tampilkanKuis(baris) {
+      var kuis = cariKuis(baris.kuisId);
+      var namaCourse = kuis === null ? "" : kuis.course;
+
+      var html = '<p class="font-medium">' + esc(baris.kuis) + "</p>";
+      html += '<p class="text-xs text-slate-400">' + esc(namaCourse) + "</p>";
+      return html;
+    }
+
+    function tampilkanBenar(baris) {
+      return baris.benar + " / " + baris.total;
+    }
+
+    // Kolom "Nilai": hijau kalau lulus, merah kalau belum
+    function tampilkanNilai(baris) {
+      var kuis = cariKuis(baris.kuisId);
+      var skorMaks = kuis === null ? 100 : kuis.skor;
+      var warna = hitungPersen(baris) >= batasLulus ? "green" : "red";
+
+      return pill(baris.skor + " / " + skorMaks, warna);
+    }
+
+    function tampilkanTanggal(baris) {
+      return fmtDate(baris.tanggal);
+    }
+
+    // ----- Kartu ringkasan di atas tabel -----
+    function hitungStatistik(daftarHasil) {
+      var siswaBerbeda = {};
+      var jumlahSiswa = 0;
+      var totalPersen = 0;
+
+      for (var i = 0; i < daftarHasil.length; i++) {
+        if (!siswaBerbeda[daftarHasil[i].siswa]) {
+          siswaBerbeda[daftarHasil[i].siswa] = true;
+          jumlahSiswa++;
+        }
+        totalPersen += hitungPersen(daftarHasil[i]);
+      }
+
+      var rataRata = "-";
+      if (daftarHasil.length > 0) {
+        rataRata = Math.round(totalPersen / daftarHasil.length) + "%";
+      }
+
+      return [
+        ["Total pengerjaan", daftarHasil.length],
+        ["Siswa yang mengerjakan", jumlahSiswa],
+        ["Rata-rata nilai", rataRata]
+      ];
+    }
+
+    // ----- Pengaturan halaman -----
+    mountCrud({
+      menu: "hasil",
+      key: "lh_hasil",
+      title: "Hasil kuis",
+      singular: "hasil kuis",
+      searchHint: "Cari siswa atau nama kuis",
+      search: ["siswa", "kuis"],
+      label: labelBaris,
+
+      filter: { k: "kuis", label: "Semua kuis", options: judulKuis },
+
+      cols: [
+        { label: "Siswa", render: tampilkanSiswa },
+        { label: "Kuis", render: tampilkanKuis },
+        { label: "Benar", right: true, render: tampilkanBenar },
+        { label: "Nilai", render: tampilkanNilai },
+        { label: "Tanggal", render: tampilkanTanggal }
+      ],
+
+      fields: [
+        { k: "siswa", label: "Siswa", type: "select", options: siswaNames, full: true },
+        { k: "kuis", label: "Kuis", type: "select", options: judulKuis, full: true },
+        { k: "benar", label: "Jumlah benar", type: "number", min: 0, def: 0,
+          validate: function (v) {
+            var total = Number(document.getElementById("f_total").value);
+            return Number(v) > total ? "Jumlah benar tidak boleh melebihi jumlah soal." : "";
+          } },
+        { k: "total", label: "Jumlah soal", type: "number", min: 1, def: 10 },
+        { k: "tanggal", label: "Tanggal mengerjakan", type: "date", def: new Date().toISOString().slice(0, 10), full: true }
+      ],
+
+      // Nilai dan id kuis dihitung otomatis dari isian di atas
+      beforeCreate: function (baris) { isiDataTurunan(baris); },
+      onEdit: function (lama, baru) { isiDataTurunan(baru); },
+
+      stats: hitungStatistik
+    });
+  </script>
+</body>
+</html>

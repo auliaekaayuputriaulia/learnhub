@@ -1,0 +1,29 @@
+/* style.css - gaya tambahan di luar Tailwind */
+
+body { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+/* Sidebar */
+.sidebar-link.active { background: #dcfdf0; color: #238667; font-weight: 600; }
+.sidebar-link:not(.active):hover { background: #f0fdf9; }
+
+/* Validasi form */
+.field-error { color: #dc2626; font-size: 12px; margin-top: 4px; }
+input.invalid, select.invalid { border-color: #dc2626; background: #fef2f2; }
+
+/* Animasi modal */
+.modal-pop { animation: pop .15s ease-out; }
+@keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .modal-pop { animation: none; } }
+
+/* Cetak: sembunyikan sidebar/header, tampilkan isi saja */
+@media print {
+  .no-print, aside, header, footer { display: none !important; }
+  body { background: #fff; }
+  main { padding: 0 !important; overflow: visible !important; }
+  .print-card { box-shadow: none !important; }
+
+  /* Cetak sertifikat: hanya #certView yang tampil */
+  body.print-cert > *:not(#certView) { display: none !important; }
+  body.print-cert #certView { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+  body.print-cert #certView > div { box-shadow: none !important; max-width: none !important; }
+}

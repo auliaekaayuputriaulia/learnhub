@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Role / Admin - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head><body>
+<div id="page"></div>
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script><script src="../js/layout.js"></script><script src="../js/crud.js"></script>
+<script>
+
+mountCrud({
+  menu: 'role', key: 'lh_roles', title: 'Role / admin', singular: 'role', searchHint: 'Cari nama role',
+  search: ['nama', 'deskripsi'], label: r => r.nama,
+  cols: [
+    { label: 'Role', render: r => `<p class="font-medium">${esc(r.nama)}</p>` },
+    { label: 'Deskripsi', render: r => `<span class="text-slate-500">${esc(r.deskripsi)}</span>` },
+    { label: 'Hak akses', render: r => pill(r.akses, r.akses === 'Penuh' ? 'blue' : r.akses === 'Kelola konten' ? 'amber' : 'slate') },
+    { label: 'Jumlah user', right: true, render: r => getUsers().filter(u => u.role === r.nama).length },
+  ],
+  fields: [
+    { k: 'nama', label: 'Nama role', minLen: 3, full: true, validate: (v, row, list) => list.some(x => x.nama.toLowerCase() === v.toLowerCase() && x !== row) ? 'Nama role sudah ada.' : '' },
+    { k: 'deskripsi', label: 'Deskripsi', type: 'textarea', minLen: 5, full: true },
+    { k: 'akses', label: 'Hak akses', type: 'select', options: ['Penuh', 'Kelola konten', 'Hanya lihat'], full: true },
+  ],
+  stats: l => [['Total role', l.length], ['Total user', getUsers().length]],
+  canDelete: r => getUsers().some(u => u.role === r.nama) ? 'Role masih dipakai user, tidak bisa dihapus.' : r.nama === 'Admin' ? 'Role Admin tidak boleh dihapus.' : '',
+  onEdit: (old, now) => { if (old.nama !== now.nama) { const us = getUsers(); us.forEach(u => { if (u.role === old.nama) u.role = now.nama; }); saveList('lh_users', us); } },
+});
+</script></body></html>

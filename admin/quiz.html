@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz / Assignment - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head><body>
+<div id="page"></div>
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script><script src="../js/layout.js"></script><script src="../js/crud.js"></script>
+<script>
+
+// Berapa siswa yang sudah mengerjakan kuis ini (Assignment tidak punya soal, jadi diberi tanda "-")
+function jumlahPengerjaan(kuis) {
+  if (kuis.tipe !== 'Quiz') {
+    return '-';
+  }
+  var daftarHasil = getList('lh_hasil');
+  var jumlah = 0;
+  for (var i = 0; i < daftarHasil.length; i++) {
+    if (daftarHasil[i].kuisId === kuis.id) {
+      jumlah++;
+    }
+  }
+  return jumlah + ' siswa';
+}
+
+mountCrud({
+  menu: 'quiz', key: 'lh_quiz', title: 'Quiz / assignment', singular: 'quiz / assignment', searchHint: 'Cari judul atau course',
+  search: ['judul', 'course'], label: r => r.judul,
+  filter: { k: 'tipe', label: 'Semua tipe', options: () => ['Quiz', 'Assignment'] },
+  cols: [
+    { label: 'Judul', render: r => `<p class="font-medium">${esc(r.judul)}</p><p class="text-xs text-slate-400">${esc(r.course)}</p>` },
+    { label: 'Tipe', render: r => pill(r.tipe, r.tipe === 'Quiz' ? 'blue' : 'amber') },
+    { label: 'Skor maks', right: true, k: 'skor' },
+    { label: 'Dikerjakan', right: true, render: r => jumlahPengerjaan(r) },
+    { label: 'Deadline', render: r => fmtDate(r.deadline) },
+    { label: 'Status', render: r => pill(r.status, r.status === 'Aktif' ? 'green' : r.status === 'Draft' ? 'amber' : 'slate') },
+  ],
+  fields: [
+    { k: 'judul', label: 'Judul', minLen: 3, full: true },
+    { k: 'course', label: 'Course', type: 'select', options: courseTitles, full: true },
+    { k: 'tipe', label: 'Tipe', type: 'select', options: ['Quiz', 'Assignment'], def: 'Quiz' },
+    { k: 'skor', label: 'Skor maksimal', type: 'number', min: 1, max: 100, def: 100 },
+    { k: 'deadline', label: 'Deadline', type: 'date' },
+    { k: 'status', label: 'Status', type: 'select', options: ['Draft', 'Aktif', 'Selesai'], def: 'Draft' },
+  ],
+  stats: l => [['Total', l.length], ['Quiz', l.filter(x => x.tipe === 'Quiz').length], ['Assignment', l.filter(x => x.tipe === 'Assignment').length], ['Aktif', l.filter(x => x.status === 'Aktif').length]],
+});
+</script></body></html>

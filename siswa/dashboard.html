@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Siswa - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-surface-bg text-slate-800 min-h-screen">
+
+  <header class="bg-white border-b border-surface-border sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-primary-600 text-white font-extrabold flex items-center justify-center">L</div>
+        <div>
+          <p class="font-bold text-sm leading-tight">LearnHub Siswa</p>
+          <p class="text-xs text-slate-500 leading-tight">Portal Belajar & Kuis</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="text-right hidden sm:block">
+          <p id="namaSiswaHeader" class="text-sm font-semibold text-slate-800">Siswa</p>
+          <p id="emailSiswaHeader" class="text-xs text-slate-500">-</p>
+        </div>
+        <button id="btnKeluar" type="button"
+                class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <section class="rounded-2xl bg-gradient-to-r from-primary-600 to-primary-700 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+      <div>
+        <span class="inline-block text-xs font-semibold bg-white/15 px-3 py-1 rounded-full mb-2">Area Siswa</span>
+        <h1 id="sambutanSiswa" class="text-2xl sm:text-3xl font-extrabold">Halo, Siswa!</h1>
+        <p class="text-primary-100 text-sm mt-1">Pilih course untuk belajar dan kerjakan kuis aktif dari course yang kamu ikuti.</p>
+      </div>
+      <div class="bg-white/10 rounded-2xl px-5 py-4 text-sm">
+        <p class="text-primary-100 text-xs">Rata-rata Nilai Kuis</p>
+        <p id="rataNilai" class="text-2xl font-extrabold mt-0.5">0</p>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-800">Daftar Kuis Tersedia</h2>
+        <span id="jumlahKuis" class="text-xs font-medium text-slate-500">0 kuis</span>
+      </div>
+      <div id="daftarKuis" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-surface-border p-5 sm:p-6 space-y-4">
+      <h2 class="text-lg font-bold text-slate-800">Riwayat Nilai Kuis Saya</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+              <th class="py-3 pr-4">Kuis</th>
+              <th class="py-3 px-4">Benar / Total</th>
+              <th class="py-3 px-4">Skor</th>
+              <th class="py-3 pl-4">Tanggal</th>
+            </tr>
+          </thead>
+          <tbody id="tabelHasilSiswa" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-800">Course Tersedia</h2>
+        <span id="jumlahCourse" class="text-xs font-medium text-slate-500">0 course</span>
+      </div>
+      <div id="daftarCourseSiswa" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Modal Detail Materi Course -->
+  <div id="modalCourse" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-surface-border">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span id="modalKategori" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary-100 text-primary-700">-</span>
+          <h3 id="modalJudulCourse" class="text-lg font-extrabold text-slate-800 mt-2">-</h3>
+          <p id="modalInstruktur" class="text-xs text-slate-500 mt-0.5">-</p>
+        </div>
+        <button type="button" id="tutupModalCourse" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Materi (Lesson)</p>
+        <div id="listLessonModal" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button type="button" id="btnSelesaiModal" class="px-4 py-2 rounded-xl bg-primary-600 text-white text-xs font-semibold hover:bg-primary-700 transition">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script>
+    var namaSiswa = localStorage.getItem("lh_siswa_nama") || "";
+    var emailSiswa = localStorage.getItem("lh_siswa_email") || "";
+    var roleAktif = localStorage.getItem("lh_role") || "";
+    var sedangDaftarCourse = false;
+
+    if ((!namaSiswa && !emailSiswa) || roleAktif !== "Siswa") {
+      window.location.href = "../login.html";
+    }
+
+    $("#namaSiswaHeader").textContent = namaSiswa || emailSiswa;
+    $("#emailSiswaHeader").textContent = emailSiswa;
+    $("#sambutanSiswa").textContent = "Halo, " + (namaSiswa || "Siswa") + "!";
+
+    $("#btnKeluar").onclick = function () {
+      try {
+        localStorage.removeItem("lh_session");
+        localStorage.removeItem("lh_role");
+        localStorage.removeItem("lh_siswa_nama");
+        localStorage.removeItem("lh_siswa_email");
+      } catch (e) {}
+
+      if (dbAktif && db && db.auth) {
+        db.auth.signOut().finally(function () {
+          window.location.href = "../login.html";
+        });
+      } else {
+        window.location.href = "../login.html";
+      }
+    };
+
+    $("#tutupModalCourse").onclick = function () { $("#modalCourse").classList.add("hidden"); };
+    $("#btnSelesaiModal").onclick = function () { $("#modalCourse").classList.add("hidden"); };
+
+    function ambilDaftarAman(kunci, fallbackFn) {
+      try {
+        var data = typeof getList === "function" ? getList(kunci) : JSON.parse(localStorage.getItem(kunci) || "[]");
+        if (Array.isArray(data) && data.length > 0) return data;
+        if (typeof fallbackFn === "function") {
+          var fb = fallbackFn();
+          if (Array.isArray(fb)) return fb;
+        }
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function simpanEnrollmentLokal(item) {
+      var lokal = ambilDaftarAman("lh_enrollment");
+      var sudahAda = lokal.some(function (e) {
+        return String(e.siswa || "").toLowerCase().trim() === String(item.siswa || "").toLowerCase().trim() &&
+               String(e.course || "").toLowerCase().trim() === String(item.course || "").toLowerCase().trim();
+      });
+      if (!sudahAda) {
+        lokal.push(item);
+        localStorage.setItem("lh_enrollment", JSON.stringify(lokal));
+      }
+    }
+
+    function ambilJudulLesson(l) {
+      return l.judul || l.nama_lesson || l.nama || l.materi || l.title || l.topik || "Materi Pembelajaran";
+    }
+
+    function bukaDetailCourse(courseId) {
+      var courses = ambilDaftarAman("lh_course", typeof getCourses === "function" ? getCourses : null);
+      var course = courses.find(function (c) { return String(c.id) === String(courseId); });
+      if (!course) return;
+
+      $("#modalKategori").textContent = (course.kategori || "Umum") + " • " + (course.level || "All Levels");
+      $("#modalJudulCourse").textContent = course.judul || "-";
+      $("#modalInstruktur").textContent = "Instruktur: " + (course.instruktur || "-");
+
+      var lessons = ambilDaftarAman("lh_lesson").filter(function (l) {
+        var namaCourseL = l.course || l.nama_course || l.course_judul || "";
+        return String(namaCourseL).toLowerCase().trim() === String(course.judul || "").toLowerCase().trim();
+      });
+
+      if (lessons.length === 0) {
+        $("#listLessonModal").innerHTML = '<p class="text-sm text-slate-400 py-3">Belum ada materi lesson yang ditambahkan admin pada course ini.</p>';
+      } else {
+        $("#listLessonModal").innerHTML = lessons.map(function (l, idx) {
+          var judulMateri = ambilJudulLesson(l);
+          var tipeMateri = l.tipe || l.jenis || "Materi";
+          var durasiMateri = l.durasi || l.estimasi || "";
+          return (
+            '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">' +
+              '<div>' +
+                '<p class="text-sm font-semibold text-slate-800">' + (idx + 1) + '. ' + esc(judulMateri) + '</p>' +
+                '<p class="text-xs text-slate-500">' + esc(tipeMateri) + (durasiMateri ? ' • ' + esc(durasiMateri) : '') + '</p>' +
+              '</div>' +
+              '<span class="text-xs font-semibold text-primary-700 bg-primary-100 px-2.5 py-1 rounded-lg">Tersedia</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      $("#modalCourse").classList.remove("hidden");
+    }
+
+    function daftarCourse(courseId) {
+      if (sedangDaftarCourse) return;
+      var courses = ambilDaftarAman("lh_course", typeof getCourses === "function" ? getCourses : null);
+      var course = courses.find(function (c) { return String(c.id) === String(courseId); });
+      if (!course) return;
+
+      var namaAktif = namaSiswa || emailSiswa;
+      var sudahTerdaftar = ambilDaftarAman("lh_enrollment").some(function (e) {
+        return String(e.siswa || "").toLowerCase().trim() === String(namaAktif || "").toLowerCase().trim() &&
+               String(e.course || "").toLowerCase().trim() === String(course.judul || "").toLowerCase().trim();
+      });
+      if (sudahTerdaftar) {
+        renderPortal();
+        return;
+      }
+
+      var dataBaru = {
+        siswa: namaAktif,
+        course: course.judul,
+        tanggal: new Date().toISOString().slice(0, 10),
+        status: "Aktif"
+      };
+
+      sedangDaftarCourse = true;
+      simpanEnrollmentLokal(dataBaru);
+      renderPortal();
+
+      if (dbAktif && db) {
+        db.from("enrollment").insert([dataBaru]).select().then(function (res) {
+          sedangDaftarCourse = false;
+          if (res.error) {
+            alert("Gagal menyimpan ke server: " + res.error.message);
+            return;
+          }
+          muatDataTambahanLangsung().then(renderPortal);
+        }).catch(function () {
+          sedangDaftarCourse = false;
+          renderPortal();
+        });
+      } else {
+        sedangDaftarCourse = false;
+      }
+    }
+
+    function renderPortal() {
+      var enrollments = ambilDaftarAman("lh_enrollment").filter(function (e) {
+        var namaE = String(e.siswa || "").toLowerCase().trim();
+        return (namaSiswa && namaE === namaSiswa.toLowerCase().trim()) ||
+               (emailSiswa && namaE === emailSiswa.toLowerCase().trim());
+      });
+
+      var courseDiikuti = enrollments.map(function (e) {
+        return String(e.course || "").toLowerCase().trim();
+      });
+
+      var semuaKuis = ambilDaftarAman("lh_quiz").filter(function (q) {
+        var status = String(q.status || "").toLowerCase();
+        var tipe = String(q.tipe || "Quiz").toLowerCase();
+        var courseQ = String(q.course || "").toLowerCase().trim();
+        var ikutCourse = courseQ !== "" && courseDiikuti.indexOf(courseQ) !== -1;
+        return status !== "draft" && (tipe === "quiz" || tipe === "") && ikutCourse;
+      });
+
+      var semuaSoal = ambilDaftarAman("lh_soal");
+
+      var hasilMilikSiswa = ambilDaftarAman("lh_hasil").filter(function (h) {
+        var namaH = String(h.siswa || "").toLowerCase().trim();
+        var cocokNama = namaSiswa && namaH === namaSiswa.toLowerCase().trim();
+        var cocokEmail = emailSiswa && namaH === emailSiswa.toLowerCase().trim();
+        return cocokNama || cocokEmail;
+      });
+
+      var courses = ambilDaftarAman("lh_course", typeof getCourses === "function" ? getCourses : null).filter(function (c) {
+        var status = String(c.status || "Published").toLowerCase();
+        return status !== "draft" && status !== "archived";
+      });
+
+      var lessons = ambilDaftarAman("lh_lesson");
+
+      $("#jumlahKuis").textContent = semuaKuis.length + " kuis";
+      $("#jumlahCourse").textContent = courses.length + " course";
+
+      if (hasilMilikSiswa.length > 0) {
+        var totalSkor = hasilMilikSiswa.reduce(function (acc, item) {
+          return acc + Number(item.skor || 0);
+        }, 0);
+        $("#rataNilai").textContent = Math.round(totalSkor / hasilMilikSiswa.length);
+      } else {
+        $("#rataNilai").textContent = "0";
+      }
+
+      if (semuaKuis.length === 0) {
+        $("#daftarKuis").innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-surface-border p-6 text-sm text-slate-500">Belum ada kuis aktif untuk course yang kamu ikuti. Pilih course di bawah untuk mulai belajar.</div>';
+      } else {
+        $("#daftarKuis").innerHTML = semuaKuis.map(function (q) {
+          var jumlahSoal = semuaSoal.filter(function (s) {
+            return String(s.quiz || "").toLowerCase() === String(q.judul || "").toLowerCase();
+          }).length;
+          var sudahKerja = hasilMilikSiswa.find(function (h) {
+            return String(h.kuisId) === String(q.id) ||
+                   String(h.kuis || "").toLowerCase() === String(q.judul || "").toLowerCase();
+          });
+
+          return (
+            '<div class="bg-white rounded-2xl border border-surface-border p-5 flex flex-col justify-between gap-4">' +
+              '<div class="space-y-2">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary-100 text-primary-700">' + esc(q.status || "Aktif") + '</span>' +
+                  '<span class="text-xs text-slate-500">' + jumlahSoal + ' soal</span>' +
+                '</div>' +
+                '<h3 class="font-bold text-base text-slate-800">' + esc(q.judul) + '</h3>' +
+                '<p class="text-xs text-slate-500">' + esc(q.course || "-") + '</p>' +
+                '<p class="text-xs text-slate-400">Deadline: ' + esc(fmtDate(q.deadline)) + '</p>' +
+              '</div>' +
+              '<div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-medium text-slate-600">' + (sudahKerja ? 'Skor terakhir: <b>' + esc(sudahKerja.skor) + '</b>' : 'Belum dikerjakan') + '</span>' +
+                '<a href="kuis.html?id=' + encodeURIComponent(q.id) + '" class="px-4 py-2 rounded-xl bg-primary-600 text-white text-xs font-semibold hover:bg-primary-700 transition">' +
+                  (sudahKerja ? 'Kerjakan Lagi' : 'Mulai Kuis') +
+                '</a>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      if (hasilMilikSiswa.length === 0) {
+        $("#tabelHasilSiswa").innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">Kamu belum mengerjakan kuis apa pun.</td></tr>';
+      } else {
+        $("#tabelHasilSiswa").innerHTML = hasilMilikSiswa.map(function (h) {
+          var lulus = Number(h.skor) >= 70;
+          return (
+            '<tr>' +
+              '<td class="py-3 pr-4 font-semibold text-slate-800">' + esc(h.kuis) + '</td>' +
+              '<td class="py-3 px-4 text-slate-600">' + esc(h.benar) + ' / ' + esc(h.total) + '</td>' +
+              '<td class="py-3 px-4">' + pill(h.skor + " poin", lulus ? "green" : "amber") + '</td>' +
+              '<td class="py-3 pl-4 text-slate-500">' + esc(fmtDate(h.tanggal)) + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+      }
+
+      if (courses.length === 0) {
+        $("#daftarCourseSiswa").innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-surface-border p-6 text-sm text-slate-500">Belum ada course tersedia saat ini.</div>';
+      } else {
+        $("#daftarCourseSiswa").innerHTML = courses.map(function (c) {
+          var sudahDaftar = enrollments.some(function (e) {
+            return String(e.course || "").toLowerCase().trim() === String(c.judul || "").toLowerCase().trim();
+          });
+          var jumlahMateri = lessons.filter(function (l) {
+            var namaCourseL = l.course || l.nama_course || l.course_judul || "";
+            return String(namaCourseL).toLowerCase().trim() === String(c.judul || "").toLowerCase().trim();
+          }).length;
+
+          var tombolAksi = sudahDaftar
+            ? '<button type="button" onclick="bukaDetailCourse(\'' + esc(c.id) + '\')" class="px-4 py-2 rounded-xl bg-primary-600 text-white text-xs font-semibold hover:bg-primary-700 transition">Lihat Materi</button>'
+            : '<button type="button" onclick="daftarCourse(\'' + esc(c.id) + '\')" class="px-4 py-2 rounded-xl border border-primary-600 text-primary-700 text-xs font-semibold hover:bg-primary-50 transition">Ikuti Course</button>';
+
+          return (
+            '<div class="bg-white rounded-2xl border border-surface-border p-5 flex flex-col justify-between gap-4">' +
+              '<div class="space-y-2">' +
+                '<div class="flex items-center justify-between text-xs text-slate-500">' +
+                  '<span class="font-medium text-primary-700 bg-primary-50 px-2.5 py-0.5 rounded-full">' + esc(c.kategori || "Umum") + '</span>' +
+                  '<span>' + esc(c.level || "All Levels") + '</span>' +
+                '</div>' +
+                '<h3 class="font-bold text-slate-800">' + esc(c.judul) + '</h3>' +
+                '<p class="text-xs text-slate-500">Instruktur: ' + esc(c.instruktur || "-") + '</p>' +
+              '</div>' +
+              '<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">' +
+                '<span class="text-xs text-slate-500">' + (sudahDaftar ? '<b class="text-primary-700">✓ Terdaftar</b> • ' : '') + jumlahMateri + ' materi</span>' +
+                tombolAksi +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+    }
+
+    function muatDataTambahanLangsung() {
+      if (!dbAktif || !db) return Promise.resolve();
+      return Promise.all([
+        db.from("course").select("*").then(function (res) {
+          if (!res.error && Array.isArray(res.data)) {
+            localStorage.setItem("lh_course", JSON.stringify(res.data));
+          }
+        }).catch(function () {}),
+        db.from("enrollment").select("*").then(function (res) {
+          if (!res.error && Array.isArray(res.data)) {
+            localStorage.setItem("lh_enrollment", JSON.stringify(res.data));
+          }
+        }).catch(function () {}),
+        db.from("lesson").select("*").then(function (res) {
+          if (!res.error && Array.isArray(res.data)) {
+            localStorage.setItem("lh_lesson", JSON.stringify(res.data));
+          }
+        }).catch(function () {})
+      ]);
+    }
+
+    renderPortal();
+    if (dbAktif) {
+      Promise.all([
+        typeof muatSemuaTabel === "function" ? muatSemuaTabel().catch(function () {}) : Promise.resolve(),
+        muatDataTambahanLangsung()
+      ]).then(function () {
+        renderPortal();
+      });
+    }
+  </script>
+</body>
+</html>

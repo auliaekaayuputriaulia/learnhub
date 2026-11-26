@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Sistem - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head><body>
+<div id="page" class="max-w-2xl space-y-5">
+  <div><h1 class="text-2xl font-bold">Profil sistem</h1><p class="text-sm text-slate-500 mt-1">Identitas aplikasi dan aturan kelulusan. Perubahan langsung tampil di sidebar.</p></div>
+  <form id="f" novalidate class="bg-white rounded-xl shadow-card border border-surface-border p-6 grid sm:grid-cols-2 gap-4"></form>
+</div>
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script><script src="../js/layout.js"></script>
+<script>
+mountLayout('profil');
+const cls = 'w-full text-sm rounded-lg border border-surface-border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-200';
+const P = getProfil();
+const F = [
+  ['nama', 'Nama sistem', 'text', true, v => v.length < 3 ? 'Minimal 3 karakter.' : ''],
+  ['tagline', 'Tagline', 'text', true, v => v.length < 3 ? 'Minimal 3 karakter.' : ''],
+  ['email', 'Email admin', 'email', false, v => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? 'Format email tidak valid.' : ''],
+  ['telepon', 'Telepon', 'text', false, v => !/^[0-9+\- ]{6,20}$/.test(v) ? 'Isi nomor telepon yang valid.' : ''],
+  ['alamat', 'Alamat', 'text', true, v => v.length < 5 ? 'Minimal 5 karakter.' : ''],
+  ['passing', 'Nilai kelulusan minimum (0-100)', 'number', false, v => !Number.isInteger(Number(v)) || v === '' || v < 0 || v > 100 ? 'Isi bilangan bulat 0 sampai 100.' : ''],
+];
+$('#f').innerHTML = F.map(([k, l, t, full]) => `<div class="${full ? 'sm:col-span-2' : ''}"><label for="${k}" class="block text-sm font-medium mb-1">${l}</label><input id="${k}" type="${t}" class="${cls}" value="${esc(P[k])}"><p class="field-error" id="e_${k}"></p></div>`).join('') +
+  `<div class="sm:col-span-2 flex justify-end gap-2 pt-2"><button type="button" id="rst" class="px-4 py-2 text-sm rounded-lg border border-surface-border hover:bg-surface-bg">Kembalikan default</button><button class="px-5 py-2 text-sm rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700">Simpan pengaturan</button></div>`;
+function check(r) { const el = $('#' + r[0]), m = r[4](el.value.trim()); $('#e_' + r[0]).textContent = m; el.classList.toggle('invalid', !!m); return !m; }
+F.forEach(r => { $('#' + r[0]).onblur = () => check(r); $('#' + r[0]).oninput = () => $('#e_' + r[0]).textContent && check(r); });
+$('#f').onsubmit = e => {
+  e.preventDefault();
+  const bad = F.filter(r => !check(r)); if (bad.length) { $('#' + bad[0][0]).focus(); return; }
+  const d = {}; F.forEach(r => { const v = $('#' + r[0]).value.trim(); d[r[0]] = r[2] === 'number' ? Number(v) : v; });
+  saveProfil(d); toast('Pengaturan disimpan'); setTimeout(() => location.reload(), 700);
+};
+$('#rst').onclick = () => confirmDialog({ title: 'Kembalikan default?', text: 'Profil sistem dikembalikan ke pengaturan awal.', okLabel: 'Kembalikan', onOk() { try { localStorage.removeItem('lh_profil'); } catch (e) {} location.reload(); } });
+</script></body></html>

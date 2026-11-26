@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module & Lesson - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head><body>
+<div id="page"></div>
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script><script src="../js/layout.js"></script><script src="../js/crud.js"></script>
+<script>
+
+const TIPE_ICON = { Video: '🎬', Artikel: '📄', Dokumen: '📎' };
+mountCrud({
+  menu: 'module', key: 'lh_lessons', title: 'Module & lesson', singular: 'lesson', searchHint: 'Cari course, module, atau lesson',
+  search: ['course', 'module', 'lesson'], label: r => r.lesson,
+  filter: { k: 'course', label: 'Semua course', options: courseTitles },
+  cols: [
+    { label: 'Course', render: r => `<span class="text-slate-500">${esc(r.course)}</span>` },
+    { label: 'Module', k: 'module' },
+    { label: 'Lesson', render: r => `<span class="font-medium">${esc(r.lesson)}</span>` },
+    { label: 'Tipe', render: r => `${TIPE_ICON[r.tipe] || ''} ${esc(r.tipe)}` },
+    { label: 'Durasi', right: true, render: r => r.durasi + ' menit' },
+  ],
+  fields: [
+    { k: 'course', label: 'Course', type: 'select', options: courseTitles, full: true },
+    { k: 'module', label: 'Nama module', placeholder: 'Contoh: Modul 1: Pengenalan', minLen: 3, full: true },
+    { k: 'lesson', label: 'Judul lesson', minLen: 3, full: true },
+    { k: 'tipe', label: 'Tipe', type: 'select', options: ['Video', 'Artikel', 'Dokumen'], def: 'Video' },
+    { k: 'durasi', label: 'Durasi (menit)', type: 'number', min: 1, max: 600, def: 10 },
+  ],
+  stats: l => [['Total lesson', l.length], ['Total module', new Set(l.map(x => x.course + x.module)).size], ['Course berisi materi', new Set(l.map(x => x.course)).size], ['Total durasi', Math.floor(l.reduce((a, x) => a + x.durasi, 0) / 60) + ' jam ' + l.reduce((a, x) => a + x.durasi, 0) % 60 + ' mnt']],
+});
+</script></body></html>

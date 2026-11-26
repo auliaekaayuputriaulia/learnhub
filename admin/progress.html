@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress & Nilai - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head><body>
+<div id="page"></div>
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script><script src="../js/layout.js"></script><script src="../js/crud.js"></script>
+<script>
+
+const PASS = Number(getProfil().passing) || 70;
+const statusOf = r => r.progres === 0 ? 'Belum mulai' : r.progres < 100 ? 'Sedang belajar' : r.nilai >= PASS ? 'Lulus' : 'Tidak lulus';
+mountCrud({
+  menu: 'progress', key: 'lh_progress', title: 'Progress & nilai', singular: 'progress', searchHint: 'Cari siswa atau course',
+  search: ['siswa', 'course'], label: r => r.siswa + ' - ' + r.course,
+  filter: { k: 'course', label: 'Semua course', options: courseTitles },
+  cols: [
+    { label: 'Siswa', render: r => `<div class="flex items-center gap-3">${avatar(r.siswa)}<div><p class="font-medium">${esc(r.siswa)}</p><p class="text-xs text-slate-400">${esc(r.course)}</p></div></div>` },
+    { label: 'Progres', render: r => `<div class="flex items-center gap-2 min-w-[8rem]"><div class="h-1.5 flex-1 bg-surface-border rounded-full"><div class="h-full bg-primary-500 rounded-full" style="width:${r.progres}%"></div></div><span class="text-xs text-slate-500 w-9 text-right">${r.progres}%</span></div>` },
+    { label: 'Nilai', right: true, render: r => `<span class="font-semibold">${r.nilai}</span>` },
+    { label: 'Status', render: r => { const s = statusOf(r); return pill(s, s === 'Lulus' ? 'green' : s === 'Tidak lulus' ? 'red' : s === 'Sedang belajar' ? 'blue' : 'slate'); } },
+  ],
+  fields: [
+    { k: 'siswa', label: 'Siswa', type: 'select', options: siswaNames, full: true },
+    { k: 'course', label: 'Course', type: 'select', options: courseTitles, full: true },
+    { k: 'progres', label: 'Progres (%)', type: 'number', min: 0, max: 100, def: 0 },
+    { k: 'nilai', label: 'Nilai akhir', type: 'number', min: 0, max: 100, def: 0 },
+  ],
+  stats: l => [['Total data', l.length], ['Lulus (nilai ≥ ' + PASS + ')', l.filter(x => statusOf(x) === 'Lulus').length], ['Sedang belajar', l.filter(x => statusOf(x) === 'Sedang belajar').length], ['Rata-rata nilai', l.length ? Math.round(l.reduce((a, x) => a + x.nilai, 0) / l.length) : 0]],
+});
+</script></body></html>

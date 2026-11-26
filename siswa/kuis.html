@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kerjakan Kuis - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-surface-bg text-slate-800 min-h-screen">
+
+  <header class="bg-white border-b border-surface-border sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="dashboard.html" class="text-sm font-semibold text-primary-700 hover:underline">&larr; Kembali ke Portal Siswa</a>
+      <span id="infoPeserta" class="text-xs font-medium text-slate-500"></span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div id="headerKuis" class="bg-white rounded-2xl border border-surface-border p-6">
+      <p class="text-xs font-semibold text-primary-700 uppercase">Kuis Pembelajaran</p>
+      <h1 id="judulKuis" class="text-2xl font-extrabold text-slate-800 mt-1">Memuat kuis...</h1>
+      <p id="courseKuis" class="text-sm text-slate-500 mt-1"></p>
+    </div>
+
+    <div id="kotakHasil" class="hidden bg-white rounded-2xl border border-primary-200 p-6 space-y-3">
+      <p class="text-xs font-bold uppercase text-primary-700">Hasil Kuis Tersimpan</p>
+      <h2 id="ringkasanSkor" class="text-2xl font-extrabold text-slate-800"></h2>
+      <p id="detailJawaban" class="text-sm text-slate-600"></p>
+      <div class="pt-2 flex flex-wrap gap-3">
+        <a href="dashboard.html" class="px-4 py-2.5 rounded-xl bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 transition">
+          Lihat Riwayat Nilai
+        </a>
+        <button id="btnUlangi" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+          Kerjakan Ulang
+        </button>
+      </div>
+    </div>
+
+    <form id="formKuis" class="space-y-4"></form>
+
+    <div id="areaSubmit" class="hidden pt-2">
+      <button id="btnKirimKuis" type="submit" form="formKuis"
+              class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-primary-600 text-white text-sm font-bold shadow-md hover:bg-primary-700 transition disabled:opacity-60">
+        Kumpulkan Jawaban
+      </button>
+    </div>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script>
+    var namaSiswa = localStorage.getItem("lh_siswa_nama") || "";
+    var emailSiswa = localStorage.getItem("lh_siswa_email") || "";
+    var roleAktif = localStorage.getItem("lh_role") || "";
+
+    if ((!namaSiswa && !emailSiswa) || roleAktif !== "Siswa") {
+      window.location.href = "../login.html";
+    }
+    $("#infoPeserta").textContent = "Peserta: " + (namaSiswa || emailSiswa);
+
+    var params = new URLSearchParams(window.location.search);
+    var quizId = params.get("id");
+    var kuisAktif = null;
+    var daftarSoal = [];
+
+    function renderKuis() {
+      var semuaKuis = getList("lh_quiz");
+      kuisAktif = semuaKuis.find(function (q) { return String(q.id) === String(quizId); }) || semuaKuis[0];
+
+      if (!kuisAktif) {
+        $("#judulKuis").textContent = "Kuis tidak ditemukan";
+        return;
+      }
+
+      $("#judulKuis").textContent = kuisAktif.judul;
+      $("#courseKuis").textContent = "Course: " + kuisAktif.course;
+
+      daftarSoal = getList("lh_soal").filter(function (s) {
+        return s.quiz === kuisAktif.judul;
+      });
+
+      if (daftarSoal.length === 0) {
+        $("#formKuis").innerHTML = '<div class="bg-white rounded-2xl border border-surface-border p-6 text-sm text-slate-500">Belum ada soal untuk kuis ini.</div>';
+        $("#areaSubmit").classList.add("hidden");
+        return;
+      }
+
+      $("#areaSubmit").classList.remove("hidden");
+      $("#formKuis").innerHTML = daftarSoal.map(function (s, idx) {
+        var opsi = [
+          { huruf: "A", teks: s.a },
+          { huruf: "B", teks: s.b },
+          { huruf: "C", teks: s.c },
+          { huruf: "D", teks: s.d }
+        ];
+
+        return (
+          '<div class="bg-white rounded-2xl border border-surface-border p-5 space-y-3">' +
+            '<p class="text-xs font-bold text-primary-700">Soal ' + (idx + 1) + '</p>' +
+            '<p class="font-semibold text-slate-800">' + esc(s.pertanyaan) + '</p>' +
+            '<div class="space-y-2 pt-1">' +
+              opsi.map(function (o) {
+                var inputId = "soal_" + s.id + "_" + o.huruf;
+                return (
+                  '<label for="' + inputId + '" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-primary-400 hover:bg-primary-50/40 cursor-pointer transition">' +
+                    '<input id="' + inputId + '" type="radio" name="jawaban_' + s.id + '" value="' + o.huruf + '" class="text-primary-600 focus:ring-primary-500">' +
+                    '<span class="text-sm"><strong class="mr-1.5">' + o.huruf + '.</strong>' + esc(o.teks) + '</span>' +
+                  '</label>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function simpanHasilKuis(record) {
+      var listLokal = getList("lh_hasil");
+      var maxId = listLokal.reduce(function (m, item) { return Math.max(m, Number(item.id) || 0); }, 0);
+      var itemLokal = Object.assign({ id: maxId + 1 }, record);
+      listLokal.push(itemLokal);
+      saveList("lh_hasil", listLokal);
+
+      if (dbAktif && typeof simpanBarisDb === "function") {
+        return simpanBarisDb("lh_hasil", record, true).catch(function (err) {
+          console.warn("Gagal simpan ke Supabase, tersimpan di localStorage:", err);
+        });
+      }
+      return Promise.resolve();
+    }
+
+    $("#formKuis").onsubmit = function (e) {
+      e.preventDefault();
+      if (!kuisAktif || daftarSoal.length === 0) return;
+
+      var benar = 0;
+      var belumDijawab = 0;
+
+      daftarSoal.forEach(function (s) {
+        var dipilih = document.querySelector('input[name="jawaban_' + s.id + '"]:checked');
+        if (!dipilih) {
+          belumDijawab++;
+          return;
+        }
+        if (String(dipilih.value).toUpperCase() === String(s.benar).toUpperCase()) {
+          benar++;
+        }
+      });
+
+      if (belumDijawab > 0) {
+        alert("Masih ada " + belumDijawab + " soal yang belum dijawab!");
+        return;
+      }
+
+      var total = daftarSoal.length;
+      var skor = Math.round((benar / total) * 100);
+      var hariIni = new Date().toISOString().slice(0, 10);
+
+      var record = {
+        siswa: namaSiswa || emailSiswa,
+        kuis: kuisAktif.judul,
+        kuisId: kuisAktif.id,
+        benar: benar,
+        total: total,
+        skor: skor,
+        tanggal: hariIni
+      };
+
+      var btn = $("#btnKirimKuis");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      simpanHasilKuis(record).finally(function () {
+        btn.disabled = false;
+        btn.textContent = "Kumpulkan Jawaban";
+        $("#kotakHasil").classList.remove("hidden");
+        $("#ringkasanSkor").textContent = "Skor Kamu: " + skor + " / 100";
+        $("#detailJawaban").textContent = "Jawaban benar: " + benar + " dari " + total + " soal pada kuis \"" + kuisAktif.judul + "\".";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    };
+
+    $("#btnUlangi").onclick = function () {
+      $("#kotakHasil").classList.add("hidden");
+      renderKuis();
+    };
+
+    renderKuis();
+    if (dbAktif && typeof muatSemuaTabel === "function") {
+      muatSemuaTabel().then(renderKuis).catch(function () {});
+    }
+  </script>
+</body>
+</html>

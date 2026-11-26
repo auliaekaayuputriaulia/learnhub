@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enrollment - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- Isi halaman (tabel, form, dan modal) dibuat otomatis oleh mountCrud() -->
+  <div id="page"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/crud.js"></script>
+  <script>
+    // Pilihan status enrollment, dipakai di filter dan di form
+    var DAFTAR_STATUS = ["Aktif", "Selesai", "Dibatalkan"];
+
+    // Tanggal hari ini (format yyyy-mm-dd) sebagai isi awal kolom tanggal
+    var hariIni = new Date().toISOString().slice(0, 10);
+
+    // ----- Fungsi-fungsi yang dipanggil oleh mountCrud -----
+
+    // Teks yang muncul di modal konfirmasi hapus, contoh: "Anisa - UI/UX Design"
+    function labelBaris(baris) {
+      return baris.siswa + " - " + baris.course;
+    }
+
+    // Pilihan untuk dropdown filter status
+    function pilihanFilterStatus() {
+      return DAFTAR_STATUS;
+    }
+
+    // Kolom "Siswa": avatar inisial + nama
+    function tampilkanSiswa(baris) {
+      var html = '<div class="flex items-center gap-3">';
+      html += avatar(baris.siswa);
+      html += '<span class="font-medium">' + esc(baris.siswa) + "</span>";
+      html += "</div>";
+      return html;
+    }
+
+    // Kolom "Tanggal daftar"
+    function tampilkanTanggal(baris) {
+      return fmtDate(baris.tanggal);
+    }
+
+    // Warna label status: Aktif biru, Selesai hijau, selain itu merah
+    function warnaStatus(status) {
+      if (status === "Aktif") {
+        return "blue";
+      }
+      if (status === "Selesai") {
+        return "green";
+      }
+      return "red";
+    }
+
+    // Kolom "Status": label berwarna
+    function tampilkanStatus(baris) {
+      return pill(baris.status, warnaStatus(baris.status));
+    }
+
+    // Validasi kolom Course: satu siswa tidak boleh terdaftar dua kali di course yang sama
+    // (enrollment yang sudah dibatalkan tidak dihitung)
+    function validasiCourse(nilaiCourse, barisIni, daftarEnrollment) {
+      var siswaDipilih = $("#f_siswa").value;
+
+      for (var i = 0; i < daftarEnrollment.length; i++) {
+        var data = daftarEnrollment[i];
+
+        var barisLain = data !== barisIni;
+        var siswaSama = data.siswa === siswaDipilih;
+        var courseSama = data.course === nilaiCourse;
+        var masihBerlaku = data.status !== "Dibatalkan";
+
+        if (barisLain && siswaSama && courseSama && masihBerlaku) {
+          return "Siswa ini sudah terdaftar di course tersebut.";
+        }
+      }
+      return "";
+    }
+
+    // Menghitung berapa enrollment yang berstatus tertentu
+    function hitungStatus(daftarEnrollment, status) {
+      var jumlah = 0;
+      for (var i = 0; i < daftarEnrollment.length; i++) {
+        if (daftarEnrollment[i].status === status) {
+          jumlah++;
+        }
+      }
+      return jumlah;
+    }
+
+    // Empat kartu ringkasan di atas tabel: [judul, angka]
+    function hitungStatistik(daftarEnrollment) {
+      return [
+        ["Total enrollment", daftarEnrollment.length],
+        ["Aktif", hitungStatus(daftarEnrollment, "Aktif")],
+        ["Selesai", hitungStatus(daftarEnrollment, "Selesai")],
+        ["Dibatalkan", hitungStatus(daftarEnrollment, "Dibatalkan")]
+      ];
+    }
+
+    // ----- Pengaturan halaman -----
+    mountCrud({
+      menu: "enrollment",
+      key: "lh_enroll",
+      title: "Enrollment",
+      singular: "enrollment",
+      searchHint: "Cari siswa atau course",
+
+      // Kolom yang dicari lewat kotak pencarian
+      search: ["siswa", "course"],
+      label: labelBaris,
+
+      // Dropdown filter status
+      filter: {
+        k: "status",
+        label: "Semua status",
+        options: pilihanFilterStatus
+      },
+
+      // Kolom-kolom tabel
+      cols: [
+        { label: "Siswa", render: tampilkanSiswa },
+        { label: "Course", k: "course" },
+        { label: "Tanggal daftar", render: tampilkanTanggal },
+        { label: "Status", render: tampilkanStatus }
+      ],
+
+      // Isian form tambah/edit
+      fields: [
+        { k: "siswa", label: "Siswa", type: "select", options: siswaNames, full: true },
+        { k: "course", label: "Course", type: "select", options: courseTitles, full: true, validate: validasiCourse },
+        { k: "tanggal", label: "Tanggal daftar", type: "date", def: hariIni },
+        { k: "status", label: "Status", type: "select", options: DAFTAR_STATUS, def: "Aktif" }
+      ],
+
+      stats: hitungStatistik
+    });
+  </script>
+</body>
+</html>

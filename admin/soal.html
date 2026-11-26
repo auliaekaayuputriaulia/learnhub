@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soal Kuis - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <!-- Isi halaman (tabel, form, modal) dibuat otomatis oleh mountCrud() -->
+  <div id="page"></div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/crud.js"></script>
+  <script>
+    // Daftar judul kuis (hanya yang bertipe Quiz, karena Assignment tidak punya soal pilihan ganda)
+    function judulKuis() {
+      var daftarKuis = getList("lh_quiz");
+      var judul = [];
+
+      for (var i = 0; i < daftarKuis.length; i++) {
+        if (daftarKuis[i].tipe === "Quiz") {
+          judul.push(daftarKuis[i].judul);
+        }
+      }
+      return judul;
+    }
+
+    // ----- Fungsi untuk tampilan tabel -----
+    function labelBaris(baris) {
+      return baris.pertanyaan;
+    }
+
+    // Kolom "Pertanyaan": teks soal dan nama kuisnya
+    function tampilkanPertanyaan(baris) {
+      var html = '<p class="font-medium">' + esc(baris.pertanyaan) + "</p>";
+      html += '<p class="text-xs text-slate-400">' + esc(baris.quiz) + "</p>";
+      return html;
+    }
+
+    // Kolom "Jawaban benar": huruf dan isi pilihannya, contoh "B. page.tsx"
+    function tampilkanJawabanBenar(baris) {
+      var isiPilihan = baris[baris.benar.toLowerCase()];
+      return '<span class="text-slate-600">' + esc(baris.benar) + ". " + esc(isiPilihan) + "</span>";
+    }
+
+    // ----- Kartu ringkasan di atas tabel -----
+    function hitungStatistik(daftarSoal) {
+      // Hitung ada berapa kuis berbeda yang sudah punya soal
+      var kuisBerSoal = {};
+      var jumlahKuis = 0;
+
+      for (var i = 0; i < daftarSoal.length; i++) {
+        var namaKuis = daftarSoal[i].quiz;
+        if (!kuisBerSoal[namaKuis]) {
+          kuisBerSoal[namaKuis] = true;
+          jumlahKuis++;
+        }
+      }
+
+      return [
+        ["Total soal", daftarSoal.length],
+        ["Kuis yang punya soal", jumlahKuis]
+      ];
+    }
+
+    // ----- Pengaturan halaman -----
+    mountCrud({
+      menu: "soal",
+      key: "lh_soal",
+      title: "Soal kuis",
+      singular: "soal",
+      searchHint: "Cari pertanyaan atau nama kuis",
+      search: ["pertanyaan", "quiz"],
+      label: labelBaris,
+
+      filter: { k: "quiz", label: "Semua kuis", options: judulKuis },
+
+      cols: [
+        { label: "Pertanyaan", render: tampilkanPertanyaan },
+        { label: "Jawaban benar", render: tampilkanJawabanBenar }
+      ],
+
+      fields: [
+        { k: "quiz", label: "Kuis", type: "select", options: judulKuis, full: true },
+        { k: "pertanyaan", label: "Pertanyaan", type: "textarea", minLen: 10, full: true },
+        { k: "a", label: "Pilihan A", minLen: 1 },
+        { k: "b", label: "Pilihan B", minLen: 1 },
+        { k: "c", label: "Pilihan C", minLen: 1 },
+        { k: "d", label: "Pilihan D", minLen: 1 },
+        { k: "benar", label: "Jawaban benar", type: "select", options: ["A", "B", "C", "D"], def: "A" }
+      ],
+
+      stats: hitungStatistik
+    });
+  </script>
+</body>
+</html>

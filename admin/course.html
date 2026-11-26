@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Course - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="page" class="space-y-5">
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+    <div>
+      <p class="text-xs text-slate-400">Beranda › Data Master › <span class="text-primary-700 font-medium">Daftar Course</span></p>
+      <h1 class="text-2xl md:text-3xl font-bold mt-1">Manajemen Course</h1>
+      <p class="text-sm text-slate-500 mt-1 max-w-xl">Kelola katalog kursus, kurikulum modul, instruktur pengajar, dan status publikasi kursus.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="kategori.html" class="text-sm px-4 py-2.5 rounded-xl border border-surface-border bg-white hover:bg-surface-bg font-medium">Kategori Course</a>
+      <button id="btnCsv" class="text-sm px-4 py-2.5 rounded-xl border border-surface-border bg-white hover:bg-surface-bg font-medium">⬇ Ekspor CSV</button>
+      <a href="course-form.html" class="text-sm px-4 py-2.5 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700">+ Tambah Course</a>
+    </div>
+  </div>
+
+  <div id="stat" class="grid grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+  <section class="bg-white rounded-2xl border border-surface-border shadow-card p-4 space-y-3">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <input id="q" type="text" placeholder="Cari judul, kode (CS-101), atau instruktur" class="md:col-span-1 text-sm rounded-xl border border-surface-border bg-surface-bg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-200">
+      <select id="fk" class="text-sm rounded-xl border border-surface-border bg-white px-3 py-2.5"></select>
+      <select id="fs" class="text-sm rounded-xl border border-surface-border bg-white px-3 py-2.5"><option value="">Semua status</option><option>Published</option><option>Draft</option></select>
+      <select id="so" class="text-sm rounded-xl border border-surface-border bg-white px-3 py-2.5"><option value="baru">Urutkan: Terbaru</option><option value="judul">Urutkan: Judul A-Z</option><option value="peserta">Urutkan: Peserta terbanyak</option></select>
+    </div>
+    <div id="chips" class="flex flex-wrap items-center gap-2 text-xs"></div>
+  </section>
+
+  <section class="bg-white rounded-2xl border border-surface-border shadow-card">
+    <div id="bulk" class="hidden px-4 py-3 border-b border-surface-border bg-primary-50 text-sm flex items-center justify-between">
+      <span><b id="nSel">0</b> course dipilih</span>
+      <button id="btnBulk" class="text-xs px-3 py-1.5 rounded-lg text-red-600 border border-red-200 bg-white hover:bg-red-50 font-medium">Hapus terpilih</button>
+    </div>
+    <div class="overflow-x-auto"><table class="w-full text-sm">
+      <thead><tr class="text-left text-[11px] text-slate-400 border-b border-surface-border">
+        <th class="p-4 w-10"><input type="checkbox" id="all" aria-label="Pilih semua di halaman ini" class="accent-emerald-600"></th>
+        <th class="py-3 font-semibold">KURSUS &amp; MODUL</th><th class="font-semibold">KATEGORI</th><th class="font-semibold">INSTRUKTUR</th><th class="font-semibold text-right">PESERTA</th><th class="font-semibold pl-6">STATUS</th><th class="font-semibold text-right pr-4">AKSI</th></tr></thead>
+      <tbody id="tbody" class="divide-y divide-surface-border"></tbody></table></div>
+    <div class="px-4 py-3 border-t border-surface-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-3"><span id="info"></span>
+        <select id="per" aria-label="Jumlah per halaman" class="rounded-lg border border-surface-border px-2 py-1"><option value="5">5 per halaman</option><option value="10">10 per halaman</option><option value="25">25 per halaman</option></select></div>
+      <div id="pager" class="flex gap-1"></div>
+    </div>
+  </section>
+</div>
+
+<script src="../js/config.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../js/supabase.js"></script>
+<script src="../js/helpers.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+  mountLayout("course");
+
+  var list = [];
+  var f = { q: (new URLSearchParams(location.search).get("q") || "").toLowerCase(), kat: "", status: "", urut: "baru" };
+  var per = 5, halaman = 1, dipilih = new Set();
+  var STAT = "bg-white rounded-2xl border border-surface-border shadow-card p-4";
+
+  $("#q").value = f.q;
+  var daftarKat = getKategori().map(function (k) { return k.nama; });
+  list.forEach(function (c) { if (daftarKat.indexOf(c.kategori) < 0) daftarKat.push(c.kategori); });
+  $("#fk").innerHTML = '<option value="">Semua kategori</option>' + daftarKat.map(function (k) { return "<option>" + esc(k) + "</option>"; }).join("");
+
+  function hasilFilter() {
+    var r = list.filter(function (c) {
+      var teks = (c.judul + " " + c.kode + " " + c.instruktur).toLowerCase();
+      return (!f.kat || c.kategori === f.kat) && (!f.status || c.status === f.status) && teks.indexOf(f.q) >= 0;
+    });
+    if (f.urut === "judul") r.sort(function (a, b) { return a.judul.localeCompare(b.judul); });
+    else if (f.urut === "peserta") r.sort(function (a, b) { return b.peserta - a.peserta; });
+    else r.sort(function (a, b) { return b.id - a.id; });
+    return r;
+  }
+
+  function gambarStatistik() {
+    var pub = list.filter(function (c) { return c.status === "Published"; }).length;
+    var instr = new Set(list.map(function (c) { return c.instruktur; })).size;
+    var kartu = [
+      ["TOTAL COURSE", list.length, "Aktif &amp; arsip", "📚"],
+      ["PUBLISHED / TERBIT", pub, (list.length ? Math.round(pub / list.length * 100) : 0) + "% tersedia untuk pendaftaran", "✅"],
+      ["DRAFT &amp; PENINJAUAN", list.length - pub, "Belum diterbitkan", "📝"],
+      ["INSTRUKTUR TERLIBAT", instr, "Rata-rata " + (instr ? (list.length / instr).toFixed(1) : 0) + " course / pengajar", "👩‍🏫"]
+    ];
+    $("#stat").innerHTML = kartu.map(function (k) {
+      return '<div class="' + STAT + ' flex justify-between"><div><p class="text-[11px] text-slate-400 font-semibold">' + k[0] + '</p><p class="text-3xl font-extrabold mt-1">' + k[1] + '</p><p class="text-xs text-slate-500 mt-1">' + k[2] + '</p></div><span class="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center">' + k[3] + "</span></div>";
+    }).join("");
+  }
+
+  function gambarChip() {
+    var chip = function (kunci, teks) { return '<button data-chip="' + kunci + '" class="px-2.5 py-1 rounded-full bg-primary-50 border border-primary-200 text-primary-700">' + esc(teks) + " ✕</button>"; };
+    var h = "";
+    if (f.q) h += chip("q", "Cari: " + f.q);
+    if (f.kat) h += chip("kat", "Kategori: " + f.kat);
+    if (f.status) h += chip("status", "Status: " + f.status);
+    $("#chips").innerHTML = h ? '<span class="text-slate-400">Filter aktif:</span>' + h + '<button data-chip="all" class="text-primary-700 font-semibold">Hapus semua</button>' : '<span class="text-slate-400">Tidak ada filter aktif</span>';
+  }
+
+  function gambar() {
+    var r = hasilFilter(), jml = Math.max(1, Math.ceil(r.length / per));
+    halaman = Math.min(halaman, jml);
+    var awal = (halaman - 1) * per, baris = r.slice(awal, awal + per);
+
+    $("#tbody").innerHTML = baris.length ? baris.map(function (c) {
+      var m = lhxModul(c.judul), i = lhxKatIdx(c.kategori);
+      var status = c.status === "Published" ? "bg-primary-100 text-primary-700" : "bg-amber-100 text-amber-700";
+      return '<tr class="hover:bg-surface-bg">' +
+        '<td class="p-4"><input type="checkbox" data-sel="' + c.id + '" ' + (dipilih.has(c.id) ? "checked" : "") + ' aria-label="Pilih ' + esc(c.judul) + '" class="accent-emerald-600"></td>' +
+        '<td class="py-3 pr-3"><div class="flex items-center gap-3"><div class="w-16 h-12 rounded-lg bg-gradient-to-br ' + THUMB_STYLE[i] + ' flex items-end p-1 text-[10px] font-semibold text-white shrink-0">' + m.modul + ' Modul</div><div>' +
+        '<div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold"><span class="px-1.5 py-0.5 rounded bg-primary-50 text-primary-700">' + esc(c.kode) + '</span><span class="px-1.5 py-0.5 rounded bg-surface-bg text-slate-500">' + esc(c.level) + '</span><span class="text-slate-400">' + m.durasi + '</span></div>' +
+        '<p class="font-semibold leading-snug mt-0.5">' + esc(c.judul) + "</p></div></div></td>" +
+        "<td>" + lhxBadgeKat(c.kategori) + "</td>" +
+        '<td><div class="flex items-center gap-2">' + lhxAvatar(c.instruktur, "w-7 h-7") + '<span class="whitespace-nowrap">' + esc(c.instruktur) + "</span></div></td>" +
+        '<td class="text-right">' + fmt(c.peserta) + "</td>" +
+        '<td class="pl-6"><span class="text-xs font-medium px-2.5 py-1 rounded-full ' + status + '">' + esc(c.status) + "</span></td>" +
+        '<td class="text-right pr-4 whitespace-nowrap"><a href="course-form.html?id=' + c.id + '" class="text-xs px-3 py-1.5 rounded-lg border border-surface-border hover:bg-primary-50">Edit</a> ' +
+        '<button data-del="' + c.id + '" class="text-xs px-3 py-1.5 rounded-lg text-red-600 border border-red-200 hover:bg-red-50">Hapus</button></td></tr>';
+    }).join("") : '<tr><td colspan="7" class="text-center py-12 text-slate-400">Tidak ada course yang cocok. Ubah filter atau tambah course baru.</td></tr>';
+
+    $("#info").textContent = r.length ? "Menampilkan " + (awal + 1) + " - " + (awal + baris.length) + " dari " + r.length + " kursus" : "Menampilkan 0 kursus";
+    var tb = function (teks, hal, aktif, mati) { return '<button data-hal="' + hal + '" ' + (mati ? "disabled" : "") + ' class="min-w-8 h-8 px-2 rounded-lg border ' + (aktif ? "bg-primary-600 border-primary-600 text-white" : "border-surface-border hover:bg-surface-bg") + (mati ? " opacity-40" : "") + '">' + teks + "</button>"; };
+    var p = tb("‹", halaman - 1, false, halaman === 1);
+    for (var n = 1; n <= jml; n++) p += tb(n, n, n === halaman, false);
+    $("#pager").innerHTML = p + tb("›", halaman + 1, false, halaman === jml);
+
+    $("#all").checked = baris.length > 0 && baris.every(function (c) { return dipilih.has(c.id); });
+    $("#bulk").classList.toggle("hidden", dipilih.size === 0);
+    $("#nSel").textContent = dipilih.size;
+    gambarStatistik();
+    gambarChip();
+  }
+
+  // ----- Filter -----
+  function ubahFilter() { f.q = $("#q").value.toLowerCase(); f.kat = $("#fk").value; f.status = $("#fs").value; f.urut = $("#so").value; halaman = 1; gambar(); }
+  ["#q", "#fk", "#fs", "#so"].forEach(function (s) { $(s).oninput = ubahFilter; });
+  $("#per").onchange = function () { per = Number(this.value); halaman = 1; gambar(); };
+  $("#chips").onclick = function (e) {
+    var k = e.target.dataset.chip; if (!k) return;
+    if (k === "all" || k === "q") $("#q").value = "";
+    if (k === "all" || k === "kat") $("#fk").value = "";
+    if (k === "all" || k === "status") $("#fs").value = "";
+    ubahFilter();
+  };
+  $("#pager").onclick = function (e) { var h = e.target.dataset.hal; if (h) { halaman = Number(h); gambar(); } };
+
+  // ----- Pilih & hapus -----
+  $("#all").onchange = function () {
+    var cek = this.checked, r = hasilFilter();
+    r.slice((halaman - 1) * per, halaman * per).forEach(function (c) { cek ? dipilih.add(c.id) : dipilih.delete(c.id); });
+    gambar();
+  };
+  $("#tbody").onclick = function (e) {
+    var id = e.target.dataset.del; if (!id) return;
+    var c = list.find(function (x) { return x.id == id; });
+    confirmDialog({ title: "Hapus course?", text: '"' + c.judul + '" akan dihapus dari daftar.', onOk: function () { hapus([c.id]).then(function () { toast("Course dihapus"); }).catch(tampilkanErrorDb); } });
+  };
+  $("#tbody").onchange = function (e) {
+    var id = e.target.dataset.sel; if (!id) return;
+    e.target.checked ? dipilih.add(Number(id)) : dipilih.delete(Number(id));
+    gambar();
+  };
+  $("#btnBulk").onclick = function () {
+    var ids = Array.from(dipilih);
+    confirmDialog({ title: "Hapus " + ids.length + " course?", text: "Course yang dipilih akan dihapus dari daftar.", onOk: function () { hapus(ids).then(function () { toast(ids.length + " course dihapus"); }).catch(tampilkanErrorDb); } });
+  };
+  function hapus(ids) {
+    return hapusCourse(ids).then(function () {
+      list = list.filter(function (c) { return ids.indexOf(c.id) < 0; });
+      ids.forEach(function (id) { dipilih.delete(id); });
+      gambar();
+    });
+  }
+
+  // ----- Ekspor CSV (sesuai filter yang aktif) -----
+  $("#btnCsv").onclick = function () {
+    var kolom = ["kode", "judul", "kategori", "instruktur", "level", "peserta", "status"];
+    var sel = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+    var baris = [kolom.join(",")].concat(hasilFilter().map(function (c) { return kolom.map(function (k) { return sel(c[k]); }).join(","); }));
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + baris.join("\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "course-learnhub.csv"; a.click(); URL.revokeObjectURL(a.href);
+    toast("File CSV diunduh");
+  };
+
+  // Ambil data course (dari Supabase atau localStorage), lalu tampilkan
+  $("#tbody").innerHTML = '<tr><td colspan="7" class="text-center py-12 text-slate-400">Memuat data...</td></tr>';
+  ambilCourse().then(function (data) { list = data; gambar(); }).catch(tampilkanErrorDb);
+</script>
+</body>
+</html>
