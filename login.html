@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk - LearnHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tailwind-config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    input[type="password"]::-ms-reveal,
+    input[type="password"]::-ms-clear { display: none; }
+
+    input:-webkit-autofill,
+    input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+      -webkit-text-fill-color: #1e293b;
+    }
+  </style>
+</head>
+
+<body class="bg-surface-bg text-slate-800 min-h-screen">
+  <div class="min-h-screen grid lg:grid-cols-2">
+
+    <!-- Panel kiri -->
+    <aside class="hidden lg:flex relative overflow-hidden flex-col justify-between p-12 text-white bg-gradient-to-br from-primary-600 to-primary-700">
+      <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/10"></div>
+      <div class="absolute top-1/2 -left-32 w-96 h-96 rounded-full bg-white/5"></div>
+      <div class="absolute -bottom-20 right-10 w-60 h-60 rounded-full bg-white/10"></div>
+
+      <div class="relative flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-white text-primary-700 font-extrabold text-lg flex items-center justify-center shadow-md">L</div>
+        <div>
+          <p class="font-bold text-lg leading-tight">LearnHub</p>
+          <p class="text-xs text-primary-100 leading-tight">Sistem Manajemen Pembelajaran</p>
+        </div>
+      </div>
+
+      <div class="relative max-w-md">
+        <h2 class="text-4xl font-extrabold leading-tight">Belajar dan kelola kelas dalam satu platform.</h2>
+        <p class="mt-4 text-primary-100">Masuk sebagai Admin untuk mengelola sistem atau daftar dan masuk sebagai Siswa untuk mengikuti kuis.</p>
+
+        <ul class="mt-8 space-y-4">
+          <li class="flex items-center gap-4">
+            <span class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-xl">📚</span>
+            <div><p class="font-semibold">Akses materi & kuis</p><p class="text-sm text-primary-100">Course, latihan soal, dan evaluasi</p></div>
+          </li>
+          <li class="flex items-center gap-4">
+            <span class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-xl">📊</span>
+            <div><p class="font-semibold">Nilai otomatis tersimpan</p><p class="text-sm text-primary-100">Skor kuis langsung tercatat di sistem</p></div>
+          </li>
+          <li class="flex items-center gap-4">
+            <span class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-xl">🎓</span>
+            <div><p class="font-semibold">Satu pintu masuk</p><p class="text-sm text-primary-100">Otomatis menyesuaikan peran Admin & Siswa</p></div>
+          </li>
+        </ul>
+      </div>
+
+      <p class="relative text-xs text-primary-100">&copy; 2026 LearnHub. Tugas Pemrograman Web 2.</p>
+    </aside>
+
+    <!-- Panel kanan -->
+    <main class="flex items-center justify-center p-6 sm:p-10">
+      <div class="w-full max-w-md">
+
+        <div class="lg:hidden flex items-center gap-3 mb-8 justify-center">
+          <div class="w-11 h-11 rounded-xl bg-primary-600 text-white font-extrabold text-lg flex items-center justify-center shadow-md">L</div>
+          <p class="font-bold text-lg">LearnHub</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-8 space-y-5 border border-surface-border shadow-[0_2px_6px_rgba(0,0,0,0.06),0_12px_32px_rgba(35,134,103,0.14)]">
+
+          <!-- Switcher Tab Masuk / Daftar Siswa -->
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100">
+            <button type="button" id="tabMasuk"
+                    class="py-2 text-sm font-semibold rounded-lg bg-white text-primary-700 shadow-sm transition">
+              Masuk
+            </button>
+            <button type="button" id="tabDaftar"
+                    class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              Daftar Siswa
+            </button>
+          </div>
+
+          <p id="pesanSukses" role="status" class="empty:hidden rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm px-3 py-2.5"></p>
+          <p id="pesanError" role="alert" class="empty:hidden rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2.5"></p>
+
+          <!-- FORM MASUK -->
+          <form id="formLogin" novalidate class="space-y-5">
+            <div>
+              <h1 class="text-2xl font-extrabold">Selamat datang kembali</h1>
+              <p class="text-sm text-slate-500 mt-1">Masuk menggunakan akun Admin atau Siswa LearnHub.</p>
+            </div>
+
+            <div>
+              <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
+              <div class="relative">
+                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <input id="email" type="email" autocomplete="username" placeholder="nama@email.com"
+                       class="w-full text-sm rounded-xl border border-slate-300 bg-white pl-11 pr-3 py-3.5 transition focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-200">
+              </div>
+            </div>
+
+            <div>
+              <label for="password" class="block text-sm font-medium mb-1.5">Password</label>
+              <div class="relative">
+                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <input id="password" type="password" autocomplete="current-password" placeholder="Masukkan password"
+                       class="w-full text-sm rounded-xl border border-slate-300 bg-white pl-11 pr-12 py-3.5 transition focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-200">
+                <button type="button" id="tombolLihat" aria-label="Tampilkan password"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-primary-700 transition">
+                  <svg id="ikonMata" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg id="ikonMataCoret" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.4 10.4 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.7A16.6 16.6 0 0 0 2 12s3.5 6 10 6c1.6 0 3-.3 4.3-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <button id="tombolMasuk" type="submit"
+                    class="w-full py-3.5 text-sm rounded-xl bg-primary-600 text-white font-semibold shadow-md hover:bg-primary-700 hover:shadow-lg active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed">
+              Masuk
+            </button>
+          </form>
+
+          <!-- FORM DAFTAR SISWA -->
+          <form id="formDaftar" novalidate class="space-y-4 hidden">
+            <div>
+              <h1 class="text-2xl font-extrabold">Buat akun siswa</h1>
+              <p class="text-sm text-slate-500 mt-1">Daftar mandiri untuk mulai mengakses materi dan kuis.</p>
+            </div>
+
+            <div>
+              <label for="daftarNama" class="block text-sm font-medium mb-1.5">Nama Lengkap</label>
+              <input id="daftarNama" type="text" placeholder="Contoh: Putri Lisa"
+                     class="w-full text-sm rounded-xl border border-slate-300 bg-white px-4 py-3.5 transition focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-200">
+            </div>
+
+            <div>
+              <label for="daftarEmail" class="block text-sm font-medium mb-1.5">Email</label>
+              <input id="daftarEmail" type="email" placeholder="nama@email.com"
+                     class="w-full text-sm rounded-xl border border-slate-300 bg-white px-4 py-3.5 transition focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-200">
+            </div>
+
+            <div>
+              <label for="daftarPassword" class="block text-sm font-medium mb-1.5">Password (minimal 6 karakter)</label>
+              <input id="daftarPassword" type="password" placeholder="Buat password"
+                     class="w-full text-sm rounded-xl border border-slate-300 bg-white px-4 py-3.5 transition focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-200">
+            </div>
+
+            <button id="tombolDaftar" type="submit"
+                    class="w-full py-3.5 text-sm rounded-xl bg-primary-600 text-white font-semibold shadow-md hover:bg-primary-700 hover:shadow-lg active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed">
+              Daftar Sekarang
+            </button>
+          </form>
+
+        </div>
+
+        <p class="text-center text-xs text-slate-400 mt-6">Akun Admin dikelola oleh administrator sistem.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="js/supabase.js"></script>
+  <script>
+    var PASSWORD_BAWAAN = {
+      "Admin": "admin123",
+      "Siswa": "siswa123"
+    };
+
+    function bersihkanPesan() {
+      $("#pesanError").textContent = "";
+      $("#pesanSukses").textContent = "";
+    }
+
+    function tampilkanError(pesan) {
+      $("#pesanSukses").textContent = "";
+      $("#pesanError").textContent = pesan;
+    }
+
+    function tampilkanSukses(pesan) {
+      $("#pesanError").textContent = "";
+      $("#pesanSukses").textContent = pesan;
+    }
+
+    function bukaTab(mode) {
+      bersihkanPesan();
+      var isMasuk = mode === "masuk";
+      $("#formLogin").classList.toggle("hidden", !isMasuk);
+      $("#formDaftar").classList.toggle("hidden", isMasuk);
+
+      $("#tabMasuk").className = isMasuk
+        ? "py-2 text-sm font-semibold rounded-lg bg-white text-primary-700 shadow-sm transition"
+        : "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+
+      $("#tabDaftar").className = !isMasuk
+        ? "py-2 text-sm font-semibold rounded-lg bg-white text-primary-700 shadow-sm transition"
+        : "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+    }
+
+    $("#tabMasuk").onclick = function () { bukaTab("masuk"); };
+    $("#tabDaftar").onclick = function () { bukaTab("daftar"); };
+
+    function ambilPassword(user) {
+      var emailKecil = user.email.toLowerCase();
+      try {
+        var daftarPassword = JSON.parse(localStorage.getItem("lh_pw")) || {};
+        if (daftarPassword[emailKecil]) {
+          return daftarPassword[emailKecil];
+        }
+      } catch (e) {}
+      return PASSWORD_BAWAAN[user.role] || "";
+    }
+
+    function aturTombol(id, sedangProses, teksNormal, teksProses) {
+      var tombol = $(id);
+      tombol.disabled = sedangProses;
+      tombol.textContent = sedangProses ? teksProses : teksNormal;
+    }
+
+    function pasangTombolLihat() {
+      $("#tombolLihat").onclick = function () {
+        var kolom = $("#password");
+        var sedangTersembunyi = kolom.type === "password";
+        kolom.type = sedangTersembunyi ? "text" : "password";
+        $("#ikonMata").classList.toggle("hidden", sedangTersembunyi);
+        $("#ikonMataCoret").classList.toggle("hidden", !sedangTersembunyi);
+      };
+    }
+
+    function arahkanSesuaiRole(user) {
+      if (user.status && user.status !== "Aktif") {
+        if (dbAktif && db && db.auth) {
+          db.auth.signOut().catch(function () {});
+        }
+        tampilkanError("Akun ini nonaktif. Hubungi admin.");
+        aturTombol("#tombolMasuk", false, "Masuk", "Memproses...");
+        return;
+      }
+
+      if (user.role === "Admin") {
+        try {
+          localStorage.setItem("lh_session", user.id || user.email);
+          localStorage.setItem("lh_role", "Admin");
+          localStorage.setItem("lh_admin_nama", user.nama || user.email);
+        } catch (e) {}
+        Promise.resolve()
+          .then(function () { return typeof ambilCourse === "function" ? ambilCourse() : null; })
+          .catch(function () {})
+          .then(function () {
+            window.location.href = "admin/dashboard.html";
+          });
+        return;
+      }
+
+      if (user.role === "Siswa") {
+        try {
+          localStorage.setItem("lh_session", user.id || user.email);
+          localStorage.setItem("lh_role", "Siswa");
+          localStorage.setItem("lh_siswa_nama", user.nama);
+          localStorage.setItem("lh_siswa_email", user.email);
+        } catch (e) {}
+        Promise.resolve()
+          .then(function () { return typeof muatSemuaTabel === "function" ? muatSemuaTabel() : null; })
+          .catch(function () {})
+          .then(function () {
+            window.location.href = "siswa/dashboard.html";
+          });
+        return;
+      }
+
+      tampilkanError("Role akun tidak dikenali.");
+      aturTombol("#tombolMasuk", false, "Masuk", "Memproses...");
+    }
+
+    function loginSupabase(email, password) {
+      aturTombol("#tombolMasuk", true, "Masuk", "Memproses...");
+
+      db.auth.signInWithPassword({ email: email, password: password }).then(function (hasil) {
+        if (hasil.error) {
+          tampilkanError("Email atau password salah.");
+          aturTombol("#tombolMasuk", false, "Masuk", "Memproses...");
+          return;
+        }
+
+        return db.from("pengguna")
+          .select("id, nama, email, role, status")
+          .ilike("email", email)
+          .maybeSingle()
+          .then(function (res) {
+            if (res.error) { throw res.error; }
+            if (!res.data) {
+              return db.auth.signOut().then(function () {
+                tampilkanError("Akun belum terdaftar di tabel pengguna.");
+                aturTombol("#tombolMasuk", false, "Masuk", "Memproses...");
+              });
+            }
+            arahkanSesuaiRole(res.data);
+          });
+      }).catch(function () {
+        tampilkanError("Gagal terhubung ke server. Coba lagi.");
+        aturTombol("#tombolMasuk", false, "Masuk", "Memproses...");
+      });
+    }
+
+    function prosesLogin(event) {
+      event.preventDefault();
+      bersihkanPesan();
+
+      var email = $("#email").value.trim().toLowerCase();
+      var password = $("#password").value;
+
+      if (email === "" || password === "") {
+        tampilkanError("Email dan password wajib diisi.");
+        return;
+      }
+
+      if (dbAktif) {
+        loginSupabase(email, password);
+        return;
+      }
+
+      var user = null;
+      var daftarUser = getUsers();
+      for (var i = 0; i < daftarUser.length; i++) {
+        if (daftarUser[i].email.toLowerCase() === email) {
+          user = daftarUser[i];
+          break;
+        }
+      }
+
+      if (user === null || ambilPassword(user) !== password) {
+        tampilkanError("Email atau password salah.");
+        return;
+      }
+
+      arahkanSesuaiRole(user);
+    }
+
+    function prosesDaftar(event) {
+      event.preventDefault();
+      bersihkanPesan();
+
+      var nama = $("#daftarNama").value.trim();
+      var email = $("#daftarEmail").value.trim().toLowerCase();
+      var password = $("#daftarPassword").value;
+
+      if (nama === "" || email === "" || password === "") {
+        tampilkanError("Nama, email, dan password wajib diisi.");
+        return;
+      }
+      if (password.length < 6) {
+        tampilkanError("Password minimal 6 karakter.");
+        return;
+      }
+
+      if (!dbAktif) {
+        tampilkanError("Koneksi Supabase belum aktif.");
+        return;
+      }
+
+      aturTombol("#tombolDaftar", true, "Daftar Sekarang", "Mendaftarkan...");
+
+      db.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+          data: { nama: nama, role: "Siswa" }
+        }
+      }).then(function (hasil) {
+        aturTombol("#tombolDaftar", false, "Daftar Sekarang", "Mendaftarkan...");
+
+        if (hasil.error) {
+          var msg = String(hasil.error.message || "").toLowerCase();
+          if (msg.indexOf("already registered") !== -1) {
+            tampilkanError("Email sudah terdaftar. Silakan langsung masuk.");
+          } else {
+            tampilkanError("Gagal mendaftar: " + hasil.error.message);
+          }
+          return;
+        }
+
+        // Pindah ke tab Masuk dan isi email otomatis
+        $("#formDaftar").reset();
+        bukaTab("masuk");
+        $("#email").value = email;
+        $("#password").value = "";
+        tampilkanSukses("Pendaftaran berhasil! Silakan masukkan password untuk masuk.");
+      }).catch(function () {
+        aturTombol("#tombolDaftar", false, "Daftar Sekarang", "Mendaftarkan...");
+        tampilkanError("Gagal terhubung ke server. Coba lagi.");
+      });
+    }
+
+    pasangTombolLihat();
+    $("#formLogin").onsubmit = prosesLogin;
+    $("#formDaftar").onsubmit = prosesDaftar;
+  </script>
+</body>
+</html>
